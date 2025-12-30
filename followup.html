@@ -203,19 +203,38 @@
 
             document.getElementById('students-card').style.display = 'block';
 
-            // 1. Get Students (from Daily Record Configuration usually, or just generate range if not exists?
-            // Actually record_s1 usually holds student names/count.
-            // Let's use DataManager logic to get max students similar to Dashboard.
+            // Priority 1: Fetch from 'Daily Record' (daily_s1)
+            // This is where names are stored if the user used the main record
+            const dailyData = DataManager.getRecordData(currentClass, currentSection, 'daily_s1', currentSubject) || [];
+            let studentsList = [];
 
-            // We need a robust way to get student list. 
-            // In this app, checking `daily_s1` config is the standard way to know student count.
-            const s1Config = DataManager.getRecordConfig(currentClass, currentSection, 'daily_s1', currentSubject) || {};
-            // If subject specific is empty, maybe fallback to general? No, keep separate.
+            if (dailyData.length > 0) {
+                studentsList = dailyData.map((s, index) => ({
+                    id: s.id || (index + 1),
+                    name: s.name || `طالب ${index + 1}`
+                }));
+            }
+            else {
+                // Priority 2: Fetch from 'Daily Record Config' (Legacy/Partial setup)
+                const s1Config = DataManager.getRecordConfig(currentClass, currentSection, 'daily_s1', currentSubject);
 
-            // If we don't have s1Config for this subject, maybe try to check if there is data in `daily_s1`
-            // Or just allow user to define count?
-            // For now, let's assume the user has set up the class in Daily Record.
-            const studentCount = parseInt(s1Config.studentCount) || 30; // Default 30 if not set
+                if (s1Config && s1Config.studentCount) {
+                    const count = parseInt(s1Config.studentCount) || 30;
+                    for (let i = 1; i <= count; i++) {
+                        // Try getting name from metadata if it was saved separately
+                        const name = DataManager.getMetaData(currentClass, currentSection, `student_${i}_name`, currentSubject) || `طالب ${i}`;
+                        studentsList.push({ id: i, name: name });
+                    }
+                } else {
+                    // Priority 3: Fetch from Central Registry (Class List)
+                    // If no record exists at all, try to find students added via Class Manager
+                    const allStudents = DataManager._getData(DataManager.KEYS.STUDENTS) || [];
+                    const classStudents = allStudents.filter(s => s.className === currentClass && s.section === currentSection);
+                    if (classStudents.length > 0) {
+                        studentsList = classStudents;
+                    }
+                }
+            }
 
             // Get Behavior Data
             const behaviorData = DataManager.getRecordData(currentClass, currentSection, 'behavior', currentSubject) || [];
@@ -223,77 +242,114 @@
             const tbody = document.getElementById('students-table-body');
             tbody.innerHTML = '';
 
-            for (let i = 1; i <= studentCount; i++) {
-                const studentData = behaviorData.find(d => d.id === i) || { id: i, stars: 0, warnings: 0, notes: '' };
-                const studentName = DataManager.getMetaData(currentClass, currentSection, `student_${i}_name`, currentSubject) || `الطالب ${i}`;
+            if (studentsList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 20px; color:var(--text-secondary);">لا يوجد طلاب. يرجى إعداد "سجل المتابعة اليومي" أولاً لجلب الأسماء، أو إضافة طلاب من "إدارة الصفوف".</td></tr>';
+                return;
+            }
+
+            // Render
+            studentsList.forEach((student, index) => {
+                const i = index + 1; // Display ID
+
+                // Try to Find existing behavior data by Name (Best Effort) or ID
+                let studentData = findStudent(behaviorData, student.name); // Try name first
+                if (!studentData) studentData = behaviorData.find(d => d.id === student.id); // Try ID
+                if (!studentData) studentData = { stars: 0, warnings: 0, notes: '' };
 
                 const tr = document.createElement('tr');
+                tr.classList.add('student-row');
                 tr.innerHTML = `
                     <td>${i}</td>
-                    <td>${studentName}</td>
+                    <td style="font-weight:bold;">${student.name}</td>
                     <td>
                         <div class="behavior-controls">
-                            <button class="btn btn-icon" style="color: #f1c40f;" onclick="updateStar(${i}, 1)">
+                            <button class="btn btn-icon" style="color: #f1c40f;" onclick="updateStar('${student.name}', 1)">
                                 <i class="fas fa-plus"></i>
                             </button>
-                            <span class="star-count" id="star-${i}">${studentData.stars}</span>
-                            <button class="btn btn-icon" style="color: #ccc;" onclick="updateStar(${i}, -1)">
+                            <span class="star-count" id="star-${student.name.replace(/\s+/g, '-')}">${studentData.stars || 0}</span>
+                            <button class="btn btn-icon" style="color: #ccc;" onclick="updateStar('${student.name}', -1)">
                                 <i class="fas fa-minus"></i>
                             </button>
                         </div>
                     </td>
                     <td>
                         <div class="behavior-controls">
-                            <button class="btn btn-icon" style="color: #e74c3c;" onclick="updateWarning(${i}, 1)">
+                            <button class="btn btn-icon" style="color: #e74c3c;" onclick="updateWarning('${student.name}', 1)">
                                 <i class="fas fa-plus"></i>
                             </button>
-                            <span class="warning-count" id="warning-${i}">${studentData.warnings}</span>
-                            <button class="btn btn-icon" style="color: #ccc;" onclick="updateWarning(${i}, -1)">
+                            <span class="warning-count" id="warning-${student.name.replace(/\s+/g, '-')}">${studentData.warnings || 0}</span>
+                            <button class="btn btn-icon" style="color: #ccc;" onclick="updateWarning('${student.name}', -1)">
                                 <i class="fas fa-minus"></i>
                             </button>
                         </div>
                     </td>
                     <td>
-                        <input type="text" class="note-input" value="${studentData.notes}" onblur="saveNote(${i}, this.value)" placeholder="أضف ملاحظة...">
+                        <input type="text" class="note-input" value="${studentData.notes || ''}" onblur="saveNote('${student.name}', this.value)" placeholder="أضف ملاحظة...">
                     </td>
                 `;
                 tbody.appendChild(tr);
-            }
+            });
         }
 
-        function updateStar(id, change) {
+        // Helper to find student in data
+        function findStudent(data, identifier) {
+            if (typeof identifier === 'string') {
+                return data.find(d => d.studentName === identifier);
+            }
+            return data.find(d => d.id === identifier);
+        }
+
+        // Helper to create blank student
+        function createStudent(identifier) {
+            if (typeof identifier === 'string') {
+                return { studentName: identifier, stars: 0, warnings: 0, notes: '' };
+            }
+            return { id: identifier, stars: 0, warnings: 0, notes: '' };
+        }
+
+        function updateStar(identifier, change) {
             const data = getBehaviorData();
-            let student = data.find(d => d.id === id);
+            let student = findStudent(data, identifier);
+
             if (!student) {
-                student = { id: id, stars: 0, warnings: 0, notes: '' };
+                student = createStudent(identifier);
                 data.push(student);
             }
 
             student.stars = Math.max(0, (student.stars || 0) + change);
 
             saveBehaviorData(data);
-            document.getElementById(`star-${id}`).textContent = student.stars;
+
+            // Handle ID for selector
+            const domId = typeof identifier === 'string' ? identifier.replace(/\s+/g, '-') : identifier;
+            const el = document.getElementById(`star-${domId}`);
+            if (el) el.textContent = student.stars;
         }
 
-        function updateWarning(id, change) {
+        function updateWarning(identifier, change) {
             const data = getBehaviorData();
-            let student = data.find(d => d.id === id);
+            let student = findStudent(data, identifier);
+
             if (!student) {
-                student = { id: id, stars: 0, warnings: 0, notes: '' };
+                student = createStudent(identifier);
                 data.push(student);
             }
 
             student.warnings = Math.max(0, (student.warnings || 0) + change);
 
             saveBehaviorData(data);
-            document.getElementById(`warning-${id}`).textContent = student.warnings;
+
+            const domId = typeof identifier === 'string' ? identifier.replace(/\s+/g, '-') : identifier;
+            const el = document.getElementById(`warning-${domId}`);
+            if (el) el.textContent = student.warnings;
         }
 
-        function saveNote(id, note) {
+        function saveNote(identifier, note) {
             const data = getBehaviorData();
-            let student = data.find(d => d.id === id);
+            let student = findStudent(data, identifier);
+
             if (!student) {
-                student = { id: id, stars: 0, warnings: 0, notes: '' };
+                student = createStudent(identifier);
                 data.push(student);
             }
 
