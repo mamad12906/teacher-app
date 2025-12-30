@@ -1276,61 +1276,158 @@ tr:hover {
 
 /* Toggle Switch */
 .switch {
-  position: relative;
-  display: inline-block;
-  width: 50px;
-  height: 26px;
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 26px;
 }
 
-.switch input { 
-  opacity: 0;
-  width: 0;
-  height: 0;
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
 }
 
 .slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  -webkit-transition: .4s;
-  transition: .4s;
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    -webkit-transition: .4s;
+    transition: .4s;
 }
 
 .slider:before {
-  position: absolute;
-  content: "";
-  height: 18px;
-  width: 18px;
-  left: 4px;
-  bottom: 4px;
-  background-color: white;
-  -webkit-transition: .4s;
-  transition: .4s;
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    -webkit-transition: .4s;
+    transition: .4s;
 }
 
-input:checked + .slider {
-  background-color: var(--accent-color);
+input:checked+.slider {
+    background-color: var(--accent-color);
 }
 
-input:focus + .slider {
-  box-shadow: 0 0 1px var(--accent-color);
+input:focus+.slider {
+    box-shadow: 0 0 1px var(--accent-color);
 }
 
-input:checked + .slider:before {
-  -webkit-transform: translateX(24px);
-  -ms-transform: translateX(24px);
-  transform: translateX(24px);
+input:checked+.slider:before {
+    -webkit-transform: translateX(24px);
+    -ms-transform: translateX(24px);
+    transform: translateX(24px);
 }
 
 /* Rounded sliders */
 .slider.round {
-  border-radius: 34px;
+    border-radius: 34px;
 }
 
 .slider.round:before {
-  border-radius: 50%;
+    border-radius: 50%;
+}
+
+/* --- Mobile Optimization (Responsive Design) --- */
+@media (max-width: 768px) {
+
+    /* Global Spacing */
+    .container {
+        padding: 10px;
+    }
+
+    .header {
+        padding: 15px;
+        flex-direction: column;
+        gap: 15px;
+        text-align: center;
+    }
+
+    .header .actions {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Card Headers (for Classes, etc.) */
+    .classes-card .card-header,
+    .card-header {
+        flex-direction: column;
+        align-items: stretch;
+        /* Full width button */
+        gap: 15px;
+        text-align: center;
+    }
+
+    .classes-card h2 {
+        justify-content: center;
+        font-size: 1.3rem;
+    }
+
+    /* Buttons */
+    .btn {
+        width: 100%;
+        /* Full width buttons on mobile are easier to tap */
+        justify-content: center;
+    }
+
+    .btn-icon {
+        width: auto;
+        /* Keep icon buttons normal */
+    }
+
+    /* Tables */
+    th,
+    td {
+        padding: 8px 5px;
+        /* Reduce padding */
+        font-size: 0.85rem;
+    }
+
+    /* Hide less critical columns on very small screens if needed, 
+       or enable scrolling (already enabled via table-container) */
+
+    /* Specific Fix for Daily Record Table (Screenshot 1) */
+    /* Ensure checkboxes don't stack weirdly if flex is used */
+    .student-row td {
+        white-space: nowrap;
+        /* Prevent text wrapping inside cells from breaking layout */
+    }
+
+    /* Stats Dashboard */
+    .stats-dashboard {
+        flex-direction: column;
+    }
+
+    .stat-main-card,
+    .stat-chart-card {
+        width: 100%;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 15px;
+    }
+
+    /* Adjust Chart Size */
+    .circular-chart {
+        width: 60px;
+        height: 60px;
+        margin-right: 15px;
+    }
+
+    .circular-chart::before {
+        width: 50px;
+        height: 50px;
+    }
+
+    /* Modal */
+    .modal {
+        width: 95%;
+        padding: 1.5rem;
+    }
 }
