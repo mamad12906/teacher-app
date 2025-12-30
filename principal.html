@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سجل المدير</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="xlsx.full.min.js"></script>
+    <style>
+        .input-cell {
+            width: 60px;
+            padding: 5px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-weight: bold;
+            background: var(--cell-input);
+            color: var(--text-primary);
+        }
+
+        .input-cell:focus {
+            border-color: var(--accent-color);
+            outline: none;
+            background-color: var(--col-m1-bg);
+        }
+
+        .read-only-cell {
+            background-color: var(--cell-read-only);
+            color: var(--text-primary);
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .final-grade-cell {
+            background-color: var(--col-m2-header);
+            color: var(--text-primary);
+            font-weight: 800;
+        }
+
+        th {
+            vertical-align: middle !important;
+            font-size: 0.9rem;
+        }
+
+        .editable-header {
+            border: 2px dashed var(--accent-color) !important;
+            cursor: text;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="user-info">
+                <button id="back-btn" class="btn btn-icon" title="رجوع"><i class="fas fa-arrow-right"></i></button>
+                <div style="display: flex; flex-direction: column;">
+                    <span id="page-title" style="font-weight: bold; font-size: 1.2rem;">سجل المدير العام</span>
+                    <span id="breadcrumb-display" style="font-size: 0.9rem; color: var(--text-secondary);"></span>
+                </div>
+            </div>
+            <div class="actions">
+                <button onclick="toggleEditMode()" id="edit-btn" class="btn btn-icon" title="تعديل السجل"><i
+                        class="fas fa-pencil-alt"></i></button>
+                <button onclick="confirmClearRecord()" class="btn btn-icon" title="مسح التعديلات"
+                    style="color:var(--danger-color);"><i class="fas fa-trash"></i></button>
+                <button onclick="exportTableToWord('principal-table', 'سجل_المدير')" class="btn btn-icon"
+                    title="تصدير Word"><i class="fas fa-file-word"></i></button>
+                <button onclick="exportTableToExcel('principal-table', 'سجل_المدير')" class="btn btn-icon"
+                    title="تصدير Excel"><i class="fas fa-file-excel"></i></button>
+                <button onclick="window.print()" class="btn btn-icon" title="طباعة السجل"><i
+                        class="fas fa-print"></i></button>
+                <button id="theme-toggle" class="btn btn-icon"><i class="fas fa-moon"></i></button>
+            </div>
+        </header>
+
+        <main>
+            <div class="card">
+                <div class="table-container">
+                    <table id="principal-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" style="width: 40px;">#</th>
+                                <th rowspan="2" style="width: 200px;">اسم الطالب</th>
+                                <th rowspan="2" style="width: 70px; background-color:var(--col-m1-bg);"
+                                    data-editable="true" data-key="s1_avg">معدل فصل 1</th>
+                                <th rowspan="2" style="width: 70px;" data-editable="true" data-key="half_year">نصف السنة
+                                </th>
+                                <th rowspan="2" style="width: 70px; background-color:var(--col-m2-bg);"
+                                    data-editable="true" data-key="s2_avg">معدل فصل 2</th>
+                                <th rowspan="2" style="width: 70px; background-color:var(--col-m1-header);"
+                                    data-editable="true" data-key="annual_effort">السعي السنوي
+                                </th>
+                                <th rowspan="2" style="width: 70px;" data-editable="true" data-key="final_exam">امتحان
+                                    أخير</th>
+                                <th colspan="2" style="background-color:var(--col-m2-header);">الدرجة النهائية</th>
+                                <th rowspan="2" style="width: 150px;">ملاحظات</th>
+                            </tr>
+                            <tr>
+                                <th style="width: 60px; background-color:var(--col-m2-bg);">رقماً</th>
+                                <th style="width: 120px; background-color:var(--col-m2-bg);">كتابةً</th>
+                            </tr>
+                        </thead>
+                        <tbody id="principal-table-body">
+                            <!-- Rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+    <script>
+        const RECORD_TYPE = 'principal';
+        let className, sectionName;
+        let principalData = [];
+        let isEditMode = false;
+        let currentSubject = '';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            className = params.get('className');
+            sectionName = params.get('sectionName');
+            currentSubject = params.get('subject') || '';
+
+            if (!className || !sectionName) {
+                alert('خطأ في الرابط');
+                return;
+            }
+
+            document.getElementById('breadcrumb-display').textContent = `${className} / ${sectionName}` + (currentSubject ? ` (${currentSubject})` : '');
+            document.getElementById('back-btn').onclick = () => {
+                window.location.href = `section_dashboard.html?className=${encodeURIComponent(className)}&sectionName=${encodeURIComponent(sectionName)}&subject=${encodeURIComponent(currentSubject)}`;
+            };
+
+            loadCustomHeaders();
+            loadData();
+        });
+
+        function loadData() {
+            // Load Local Data (for manual inputs: half_year, final_exam, notes)
+            principalData = DataManager.getRecordData(className, sectionName, RECORD_TYPE, currentSubject) || [];
+
+            // Load Source Data
+            const dailyS1 = DataManager.getRecordData(className, sectionName, 'daily_s1', currentSubject) || [];
+            const semesterS1 = DataManager.getRecordData(className, sectionName, 'semester_s1', currentSubject) || [];
+            const semesterS2 = DataManager.getRecordData(className, sectionName, 'semester_s2', currentSubject) || [];
+
+            // Rebuild / Sync Logic
+            // Master List: Daily S1
+            const newPrincipalData = [];
+
+            dailyS1.forEach(ds => {
+                // Find existing record to preserve manual inputs
+                const existing = principalData.find(p => p.id === ds.id);
+
+                // Find Semester Averages
+                const s1Rec = semesterS1.find(s => s.id === ds.id);
+                const s2Rec = semesterS2.find(s => s.id === ds.id);
+
+                // Calculate S1 Avg
+                let s1_avg = 0;
+                if (s1Rec) {
+                    const m1 = Math.ceil(((s1Rec.m1_daily || 0) + (s1Rec.m1_written || 0)) / 2);
+                    const m2 = Math.ceil(((s1Rec.m2_daily || 0) + (s1Rec.m2_written || 0)) / 2);
+                    s1_avg = Math.ceil((m1 + m2) / 2);
+                }
+
+                // Calculate S2 Avg
+                let s2_avg = 0;
+                if (s2Rec) {
+                    const m1 = Math.ceil(((s2Rec.m1_daily || 0) + (s2Rec.m1_written || 0)) / 2);
+                    const m2 = Math.ceil(((s2Rec.m2_daily || 0) + (s2Rec.m2_written || 0)) / 2);
+                    s2_avg = Math.ceil((m1 + m2) / 2);
+                }
+
+                if (existing) {
+                    // Update Auto-Fields
+                    existing.name = ds.name;
+                    existing.s1_avg = s1_avg;
+                    existing.s2_avg = s2_avg;
+                    newPrincipalData.push(existing);
+                } else {
+                    // New Record
+                    newPrincipalData.push({
+                        id: ds.id,
+                        name: ds.name,
+                        s1_avg: s1_avg,
+                        half_year_score: 0,
+                        s2_avg: s2_avg,
+                        final_exam_score: 0,
+                        notes: ''
+                    });
+                }
+            });
+
+            principalData = newPrincipalData;
+            saveData();
+            renderTable();
+        }
+
+        function saveData() {
+            DataManager.saveRecordData(className, sectionName, RECORD_TYPE, principalData, currentSubject);
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('principal-table-body');
+            tbody.innerHTML = '';
+
+            principalData.forEach((student, index) => {
+                const tr = document.createElement('tr');
+
+                // Calculations
+                const s1 = parseFloat(student.s1_avg || 0);
+                const mid = parseFloat(student.half_year_score || 0);
+                const s2 = parseFloat(student.s2_avg || 0);
+
+                // Annual Effort: (S1 + Mid + S2) / 3 -> Rounded Up
+                const annual_effort = Math.ceil((s1 + mid + s2) / 3);
+
+                const final_exam = parseFloat(student.final_exam_score || 0);
+
+                // Final Grade: (Annual + FinalExam) / 2 -> Rounded Up
+                const final_grade = Math.ceil((annual_effort + final_exam) / 2);
+
+                const tafqit = tafqitNumber(final_grade);
+
+                // Input Disabled State
+                const disabledAttr = isEditMode ? '' : 'disabled';
+                const inputStyle = isEditMode ? "background:var(--cell-input); color:var(--text-primary);" : "background:transparent; border:none; color:black;";
+
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td style="font-weight:bold;">${student.name}</td>
+                    
+                    <!-- S1 -->
+                    <td class="read-only-cell">${s1}</td>
+                    
+                    <!-- Mid Year -->
+                    <td><input type="number" class="input-cell" value="${mid}" onchange="updateField(${index}, 'half_year_score', this.value)" style="${inputStyle}" ${disabledAttr}></td>
+                    
+                    <!-- S2 -->
+                    <td class="read-only-cell">${s2}</td>
+                    
+                    <!-- Annual Effort -->
+                    <td class="read-only-cell" style="background-color:var(--col-m1-header); color:var(--text-primary); font-weight:bold;">${annual_effort}</td>
+                    
+                    <!-- Final Exam -->
+                    <td><input type="number" class="input-cell" value="${final_exam}" onchange="updateField(${index}, 'final_exam_score', this.value)" style="${inputStyle}" ${disabledAttr}></td>
+                    
+                    <!-- Final Grade -->
+                    <td class="final-grade-cell" style="font-size:1.1rem;">${final_grade}</td>
+                    <td class="final-grade-cell" style="font-size:0.85rem; font-weight:normal;">${tafqit}</td>
+                    
+                    <!-- Notes -->
+                    <td><input type="text" style="width:100%; border:none; border-bottom:1px solid var(--border-color); background:transparent; color: var(--text-primary);" value="${student.notes || ''}" onchange="updateField(${index}, 'notes', this.value)" ${disabledAttr}></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateField(index, field, value) {
+            if (field === 'notes') {
+                principalData[index][field] = value;
+            } else {
+                principalData[index][field] = parseFloat(value) || 0;
+            }
+            saveData();
+            renderTable();
+        }
+
+        // --- Features ---
+
+        // --- Features ---
+
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const btn = document.getElementById('edit-btn');
+
+            // Toggle Header Editing
+            const headers = document.querySelectorAll('#principal-table th[data-editable="true"]');
+
+            if (isEditMode) {
+                btn.innerHTML = '<i class="fas fa-save"></i>';
+                btn.style.color = 'var(--success-color)';
+                btn.title = "حفظ وإغلاق";
+
+                // Enable Header Editing
+                headers.forEach(th => {
+                    th.contentEditable = "true";
+                    th.classList.add('editable-header');
+                });
+            } else {
+                btn.innerHTML = '<i class="fas fa-pencil-alt"></i>';
+                btn.style.color = '';
+                btn.title = "تعديل السجل";
+
+                // Disable Header Editing & Save
+                const headersData = {};
+                headers.forEach(th => {
+                    th.contentEditable = "false";
+                    th.classList.remove('editable-header');
+                    const key = th.getAttribute('data-key');
+                    if (key) headersData[key] = th.textContent;
+                });
+
+                DataManager.saveMetaData(className, sectionName, 'principal_headers', headersData, currentSubject);
+            }
+            renderTable();
+        }
+
+        function confirmClearRecord() {
+            if (confirm('هل أنت متأكد من مسح جميع الدرجات اليدوية (نصف السنة، امتحان أخير، ملاحظات)؟ لا يمكن التراجع عن هذا الإجراء.')) {
+                principalData.forEach(student => {
+                    student.half_year_score = 0;
+                    student.final_exam_score = 0;
+                    student.notes = '';
+                });
+                saveData();
+                renderTable();
+                alert('تم مسح البيانات اليدوية.');
+            }
+        }
+
+        // --- Custom Header Loading ---
+        function loadCustomHeaders() {
+            const savedHeaders = DataManager.getMetaData(className, sectionName, 'principal_headers', currentSubject);
+            if (savedHeaders) {
+                const headers = document.querySelectorAll('#principal-table th[data-editable="true"]');
+                headers.forEach(th => {
+                    const key = th.getAttribute('data-key');
+                    if (savedHeaders[key]) {
+                        th.textContent = savedHeaders[key];
+                    }
+                });
+            }
+        }
+
+        // --- Tafqit (Arabic Number to Text) ---
+        function tafqitNumber(n) {
+            if (n === 0) return 'صفر';
+            if (n < 0) return 'غير متاح';
+            if (n > 100) return 'أكثر من 100'; // Should not happen ideally
+
+            const ones = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
+            const tens = ["", "عشرة", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
+            const teens = ["عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
+
+            if (n === 100) return "مائة";
+
+            if (n < 10) return ones[n];
+
+            if (n >= 10 && n < 20) {
+                return teens[n - 10];
+            }
+
+            // 20-99
+            const oneUnit = n % 10;
+            const tenUnit = Math.floor(n / 10);
+
+            if (oneUnit === 0) return tens[tenUnit];
+
+            // e.g. 21 -> واحد وعشرون
+            return ones[oneUnit] + " و" + tens[tenUnit];
+        }
+
+    </script>
+</body>
+
+</html>

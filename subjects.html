@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المواد</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="user-info">
+                <a href="control_panel.html" class="btn btn-icon" title="رجوع للوحة التحكم" style="margin-left: 10px;">
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+                <span style="font-weight: bold; font-size: 1.2rem;">إدارة المواد الدراسية</span>
+            </div>
+
+            <div class="actions" style="display: flex; gap: 10px;">
+                <button id="theme-toggle" class="btn btn-icon" title="تبديل الثيم">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2><i class="fas fa-book" style="margin-left: 10px; color: var(--accent-color);"></i>قائمة المواد
+                    </h2>
+                    <button class="btn btn-primary" onclick="startAddSubject()">
+                        <i class="fas fa-plus"></i>
+                        إضافة مادة
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table id="subjects-table">
+                        <thead>
+                            <tr>
+                                <th>اسم المادة</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subjects-table-body">
+                            <!-- Data populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Confirmation Modal (Shared) -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal">
+            <div class="modal-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3>تأكيد الحذف</h3>
+            <p id="confirm-message">هل أنت متأكد من حذف هذا العنصر؟</p>
+            <div class="modal-actions">
+                <button class="btn btn-disabled" style="background: #e0e0e0; color: #333;"
+                    onclick="closeConfirmModal()">إلغاء</button>
+                <button class="btn btn-danger" onclick="confirmAction()">حذف نهائي</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Subject Modal -->
+    <div class="modal-overlay" id="add-subject-modal">
+        <div class="modal">
+            <div class="modal-icon" style="color: var(--accent-color);">
+                <i class="fas fa-plus-circle"></i>
+            </div>
+            <h3>إضافة مادة جديدة</h3>
+            <div style="margin: 20px 0;">
+                <input type="text" id="new-subject-name" placeholder="أدخل اسم المادة (مثال: الرياضيات)"
+                    style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 1rem;">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-disabled" style="background: #e0e0e0; color: #333;"
+                    onclick="closeAddModal()">إلغاء</button>
+                <button class="btn btn-primary" onclick="confirmAddSubject()">إضافة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Subject Modal -->
+    <div class="modal-overlay" id="edit-subject-modal">
+        <div class="modal">
+            <div class="modal-icon" style="color: var(--warning-color, #f39c12);">
+                <i class="fas fa-edit"></i>
+            </div>
+            <h3>تعديل اسم المادة</h3>
+            <div style="margin: 20px 0;">
+                <input type="text" id="edit-subject-name" placeholder="أدخل الاسم الجديد"
+                    style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 1rem;">
+                <input type="hidden" id="edit-subject-old-name">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-disabled" style="background: #e0e0e0; color: #333;"
+                    onclick="closeEditModal()">إلغاء</button>
+                <button class="btn btn-primary" onclick="confirmEditSubject()">حفظ التغييرات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Migrate General Modal -->
+    <div class="modal-overlay" id="migrate-modal">
+        <div class="modal">
+            <div class="modal-icon" style="color: var(--accent-color);">
+                <i class="fas fa-exchange-alt"></i>
+            </div>
+            <h3>نقل البيانات العامة</h3>
+            <p style="color:var(--text-secondary); margin-bottom:15px;">سيتم نقل جميع السجلات القديمة (التي ليس لها
+                مادة) إلى اسم المادة الجديد الذي ستدخله.</p>
+            <div style="margin: 20px 0;">
+                <input type="text" id="migrate-subject-name" placeholder="أدخل اسم المادة (مثال: اللغة العربية)"
+                    style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 1rem;">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-disabled" style="background: #e0e0e0; color: #333;"
+                    onclick="closeMigrateModal()">إلغاء</button>
+                <button class="btn btn-primary" onclick="confirmMigrateGeneral()">نقل البيانات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        // Specific logic for Subjects page
+
+        // --- Migration Logic ---
+        function startMigrateGeneral() {
+            const modal = document.getElementById('migrate-modal');
+            const input = document.getElementById('migrate-subject-name');
+            input.value = '';
+            modal.classList.add('active');
+            input.focus();
+        }
+
+        function closeMigrateModal() {
+            document.getElementById('migrate-modal').classList.remove('active');
+        }
+
+        function confirmMigrateGeneral() {
+            const input = document.getElementById('migrate-subject-name');
+            const name = input.value.trim();
+
+            if (name) {
+                const success = DataManager.migrateLegacyRecords(name);
+                if (success) {
+                    alert(`تم نقل البيانات بنجاح إلى مادة "${name}"`);
+                    renderSubjects();
+                    closeMigrateModal();
+                } else {
+                    alert('لم يتم العثور على بيانات قديمة لنقلها، أو حدث خطأ.');
+                    closeMigrateModal();
+                }
+            } else {
+                alert('يرجى إدخال اسم المادة');
+            }
+        }
+
+        function deleteGeneralData() {
+            showConfirmModal('هل أنت متأكد من حذف جميع البيانات القديمة (السجلات العامة)؟ لا يمكن التراجع عن هذا الإجراء.', () => {
+                const success = DataManager.deleteLegacyRecords();
+                if (success) {
+                    alert('تم حذف البيانات القديمة بنجاح.');
+                    renderSubjects(); // Re-render triggers UI update
+                } else {
+                    alert('لا توجد بيانات قديمة لحذفها.');
+                }
+            });
+        }
+
+        // --- Rendering ---
+        function renderSubjects() {
+            const tbody = document.getElementById('subjects-table-body');
+            tbody.innerHTML = ''; // Clear current rows
+
+            // --- 1. General / Legacy Data Row ---
+            // Removed as per user request
+            // const generalTr = document.createElement('tr');
+            // generalTr.innerHTML = `...`;
+            // tbody.appendChild(generalTr);
+
+            const subjects = DataManager.getSubjects();
+
+            if (subjects.length === 0) {
+                // If no subjects, just show the general row, no empty message needed if we have general row
+            }
+
+            subjects.forEach(sub => {
+                const encodedName = encodeURIComponent(sub.name);
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <a href="classes.html?subject=${encodedName}" class="class-link" style="color:var(--text-primary); text-decoration:none; font-weight:bold; font-size:1.1rem; display:flex; align-items:center;">
+                            <span style="background:var(--accent-color); color:white; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-left:10px;">
+                                <i class="fas fa-book-open"></i>
+                            </span>
+                            ${sub.name}
+                        </a>
+                    </td>
+                    <td>
+                        <button class="btn btn-icon" style="color: var(--warning-color, #f39c12)" title="تعديل" onclick="startEditSubject('${sub.name}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-icon delete-btn" title="حذف" onclick="deleteItem('${sub.name}')">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSubjects();
+        });
+
+        // --- Actions ---
+
+        // Delete Logic
+        function deleteItem(subjectName) {
+            showConfirmModal(`هل أنت متأكد من حذف مادة "${subjectName}"؟`, () => {
+                DataManager.deleteSubject(subjectName);
+                renderSubjects();
+            });
+        }
+
+        // Add Logic
+        function startAddSubject() {
+            const modal = document.getElementById('add-subject-modal');
+            const input = document.getElementById('new-subject-name');
+            input.value = ''; // Reset
+            modal.classList.add('active');
+            input.focus();
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-subject-modal').classList.remove('active');
+        }
+
+        function confirmAddSubject() {
+            const input = document.getElementById('new-subject-name');
+            const name = input.value.trim();
+
+            if (name) {
+                const success = DataManager.addSubject(name);
+                if (success) {
+                    renderSubjects();
+                    closeAddModal();
+                } else {
+                    alert('هذه المادة موجودة بالفعل');
+                }
+            } else {
+                alert('يرجى إدخال اسم المادة');
+            }
+        }
+
+        // Edit Logic
+        function startEditSubject(name) {
+            const modal = document.getElementById('edit-subject-modal');
+            const input = document.getElementById('edit-subject-name');
+            const oldInput = document.getElementById('edit-subject-old-name');
+
+            input.value = name;
+            oldInput.value = name;
+
+            modal.classList.add('active');
+            input.focus();
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-subject-modal').classList.remove('active');
+        }
+
+        function confirmEditSubject() {
+            const input = document.getElementById('edit-subject-name');
+            const oldInput = document.getElementById('edit-subject-old-name');
+            const newName = input.value.trim();
+            const oldName = oldInput.value;
+
+            if (newName) {
+                if (newName === oldName) {
+                    closeEditModal();
+                    return;
+                }
+
+                const success = DataManager.updateSubject(oldName, newName);
+                if (success) {
+                    renderSubjects();
+                    closeEditModal();
+                } else {
+                    alert('هذا الاسم مستخدم بالفعل لمادة أخرى');
+                }
+            } else {
+                alert('يرجى إدخال اسم المادة');
+            }
+        }
+    </script>
+</body>
+
+</html>

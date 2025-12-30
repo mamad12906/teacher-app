@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة المتفوقين</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .rank-badge {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin: 0 auto;
+        }
+
+        .rank-1 {
+            background-color: #f1c40f;
+            box-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+            font-size: 1.2rem;
+            width: 40px;
+            height: 40px;
+        }
+
+        .rank-2 {
+            background-color: #bdc3c7;
+        }
+
+        .rank-3 {
+            background-color: #cd7f32;
+        }
+
+        .rank-other {
+            background-color: var(--primary-color);
+        }
+
+        .score-display {
+            font-weight: bold;
+            color: var(--accent-color);
+            font-size: 1.1rem;
+        }
+
+        @media print {
+
+            .header .actions,
+            .user-info a,
+            .card:not(#results-card) {
+                display: none !important;
+            }
+
+            .header {
+                position: static;
+                box-shadow: none;
+                background: white;
+            }
+
+            body {
+                background: white;
+            }
+
+            #results-card {
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                padding: 0;
+            }
+
+            .container {
+                max-width: 100%;
+                margin: 0;
+            }
+
+            /* Force background colors for badges/rows */
+            .rank-badge {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .print-header {
+                display: block !important;
+                text-align: center;
+                font-size: 2rem;
+                font-weight: bold;
+                margin-bottom: 20px;
+                border-bottom: 2px solid #000;
+                padding-bottom: 10px;
+            }
+        }
+
+        .print-header {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Print Header -->
+        <div class="print-header">المتفوقين</div>
+
+        <!-- Header -->
+        <header class="header">
+            <div class="user-info">
+                <a href="control_panel.html" class="btn btn-icon" title="رجوع للوحة التحكم" style="margin-left: 10px;">
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+                <span style="font-weight: bold; font-size: 1.2rem;">لوحة المتفوقين</span>
+            </div>
+
+            <div class="actions" style="display: flex; gap: 10px;">
+                <button onclick="window.print()" class="btn btn-icon" title="طباعة">
+                    <i class="fas fa-print"></i>
+                </button>
+                <button id="theme-toggle" class="btn btn-icon" title="تبديل الثيم">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Selectors -->
+            <div class="card" style="margin-bottom: 20px;">
+                <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="class-select" style="display: block; margin-bottom: 5px;">الصف:</label>
+                        <select id="class-select" onchange="loadSections()"
+                            style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color);">
+                            <option value="">اختر الصف...</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="section-select" style="display: block; margin-bottom: 5px;">الشعبة (اختياري
+                            للكل):</label>
+                        <select id="section-select" onchange="calculateTopStudents()"
+                            style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color);">
+                            <option value="">كل الشعب</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="subject-select" style="display: block; margin-bottom: 5px;">المادة:</label>
+                        <select id="subject-select" onchange="calculateTopStudents()"
+                            style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color);">
+                            <option value="">عام (كل المواد)</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="term-select" style="display: block; margin-bottom: 5px;">الفترة:</label>
+                        <select id="term-select" onchange="calculateTopStudents()"
+                            style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color);">
+                            <option value="semester_s1">الفصل الأول</option>
+                            <option value="mid_year">نصف السنة</option>
+                            <option value="semester_s2">الفصل الثاني</option>
+                            <option value="annual">السعي السنوي</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="results-card" style="display: none;">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h2 style="color: var(--primary-color);">أوائل الطلبة</h2>
+                    <p style="color: var(--text-secondary);">الطلاب الحاصلين على أعلى الدرجات</p>
+                </div>
+
+                <div class="table-container">
+                    <table id="top-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">الترتيب</th>
+                                <th>اسم الطالب</th>
+                                <th>الدرجة النهائية</th>
+                                <th>الشعبة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="top-table-body">
+                            <!-- Data populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadClasses();
+            loadSubjects();
+        });
+
+        function loadSubjects() {
+            const subjects = DataManager.getSubjects();
+            const select = document.getElementById('subject-select');
+            // Keep default option
+
+            subjects.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.name;
+                opt.textContent = s.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function loadClasses() {
+            const classes = DataManager.getClasses();
+            const select = document.getElementById('class-select');
+            select.innerHTML = '<option value="">اختر الصف...</option>';
+            classes.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.name;
+                opt.textContent = c.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function loadSections() {
+            const classSelect = document.getElementById('class-select');
+            const className = classSelect.value;
+            const select = document.getElementById('section-select');
+            select.innerHTML = '<option value="">كل الشعب</option>';
+
+            if (className) {
+                const sections = DataManager.getSections(className);
+                sections.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.name;
+                    opt.textContent = s.name;
+                    select.appendChild(opt);
+                });
+                calculateTopStudents();
+            } else {
+                document.getElementById('results-card').style.display = 'none';
+            }
+        }
+
+        function calculateTopStudents() {
+            const className = document.getElementById('class-select').value;
+            const sectionName = document.getElementById('section-select').value;
+            const term = document.getElementById('term-select').value;
+
+            // Fix: Check for subject existence before value
+            const subjectSelect = document.getElementById('subject-select');
+            const selectedSubject = subjectSelect ? subjectSelect.value : '';
+
+            if (!className) return;
+
+            document.getElementById('results-card').style.display = 'block';
+
+            // Update Header Text for Print Context
+            const subjectText = selectedSubject ? selectedSubject : 'عام (كل المواد)';
+            const sectionText = sectionName ? sectionName : 'كل الشعب';
+            const termText = document.getElementById('term-select').options[document.getElementById('term-select').selectedIndex].text;
+
+            const subtitle = document.querySelector('#results-card p');
+            if (subtitle) {
+                subtitle.textContent = `${className} - ${sectionText} - ${subjectText} (${termText})`;
+            }
+
+            let sectionsToScan = [];
+            if (sectionName) {
+                sectionsToScan = [{ name: sectionName }];
+            } else {
+                sectionsToScan = DataManager.getSections(className);
+            }
+
+            let allStudents = [];
+
+            // Determine Subjects to Scan
+            let subjectsToScan = [];
+            if (selectedSubject) {
+                subjectsToScan = [selectedSubject];
+            } else {
+                // "General": Scan all subjects + default
+                const allSubs = DataManager.getSubjects() || [];
+                subjectsToScan = allSubs.map(s => s.name);
+                // Also scan default (empty string) if data exists there
+                subjectsToScan.push("");
+            }
+
+            // Map for aggregation: studentId -> { ...stats }
+            // We aggregate across SUBJECTS, but keep distinct per STUDENT.
+            const studentMap = new Map();
+
+            sectionsToScan.forEach(section => {
+                subjectsToScan.forEach(subj => {
+                    // 1. Determine Record Type
+                    let recordType = term;
+                    if (term === 'mid_year' || term === 'annual') {
+                        recordType = 'principal';
+                    }
+
+                    let data = DataManager.getRecordData(className, section.name, recordType, subj) || [];
+
+                    // 2. LIVE SYNC & FALLBACK (Per Subject)
+                    if (term === 'semester_s1' || term === 'semester_s2') {
+                        const dailyType = term === 'semester_s1' ? 'daily_s1' : 'daily_s2';
+                        const dailyData = DataManager.getRecordData(className, section.name, dailyType, subj) || [];
+
+                        if (data.length === 0) {
+                            // Link Daily to Semester (Fallback)
+                            data = dailyData.map(d => {
+                                let total = 0;
+                                if (d.scores) Object.values(d.scores).forEach(v => total += v);
+                                return {
+                                    id: d.id,
+                                    name: d.name,
+                                    m1_daily: total,
+                                    m1_written: 0,
+                                    m2_daily: total,
+                                    m2_written: 0
+                                };
+                            });
+                        } else {
+                            // Sync Existing Semester with Latest Daily
+                            data = data.map(s => {
+                                const dailyStudent = dailyData.find(d => d.id === s.id);
+                                if (dailyStudent) {
+                                    let total = 0;
+                                    if (dailyStudent.scores) Object.values(dailyStudent.scores).forEach(v => total += v);
+                                    return { ...s, m1_daily: total, m2_daily: total };
+                                }
+                                return s;
+                            });
+                            // Add Missing from Daily
+                            dailyData.forEach(d => {
+                                if (!data.find(s => s.id === d.id)) {
+                                    let total = 0;
+                                    if (d.scores) Object.values(d.scores).forEach(v => total += v);
+                                    data.push({
+                                        id: d.id,
+                                        name: d.name,
+                                        m1_daily: total,
+                                        m1_written: 0,
+                                        m2_daily: total,
+                                        m2_written: 0
+                                    });
+                                }
+                            });
+                        }
+                    }
+
+                    // 3. Process Scores
+                    data.forEach(student => {
+                        let score = 0;
+
+                        if (term === 'semester_s1' || term === 'semester_s2') {
+                            const m1_daily = parseFloat(student.m1_daily || 0);
+                            const m1_written = parseFloat(student.m1_written || 0);
+                            const m1_avg = Math.ceil((m1_daily + m1_written) / 2);
+
+                            const m2_daily = parseFloat(student.m2_daily || 0);
+                            const m2_written = parseFloat(student.m2_written || 0);
+                            const m2_avg = Math.ceil((m2_daily + m2_written) / 2);
+
+                            score = Math.ceil((m1_avg + m2_avg) / 2);
+
+                        } else if (term === 'mid_year') {
+                            score = parseFloat(student.half_year_score || 0);
+
+                        } else if (term === 'annual') {
+                            const s1 = parseFloat(student.s1_avg || 0);
+                            const s2 = parseFloat(student.s2_avg || 0);
+                            const mid = parseFloat(student.half_year_score || 0);
+                            const annual_effort = Math.ceil((s1 + mid + s2) / 3);
+                            const final_exam = parseFloat(student.final_exam_score || 0);
+                            score = Math.ceil((annual_effort + final_exam) / 2);
+                        }
+
+                        // Valid Score Check
+                        if (score >= 0) { // Should we count 0? Yes, it affects average.
+                            const name = DataManager.getMetaData(className, section.name, `student_${student.id}_name`, subj) ||
+                                DataManager.getMetaData(className, section.name, `student_${student.id}_name`) ||
+                                student.name ||
+                                `الطالب ${student.id}`;
+
+                            // Map Key: ID (assuming unique student IDs across sections? NO. IDs are timestamps relative to creation.)
+                            // IF keys are unique per class: Safe.
+                            // IF same student in Section A has ID 123, and Section B has student ID 456.
+                            // Here we aggregate by student ID.
+
+                            const key = student.id;
+                            if (studentMap.has(key)) {
+                                const entry = studentMap.get(key);
+                                entry.totalScore += score;
+                                entry.count += 1;
+                            } else {
+                                studentMap.set(key, {
+                                    id: key,
+                                    name: name,
+                                    totalScore: score,
+                                    count: 1,
+                                    section: section.name
+                                });
+                            }
+                        }
+                    });
+                });
+            });
+
+            // Convert Map to List
+            studentMap.forEach(entry => {
+                const average = Math.round(entry.totalScore / entry.count);
+                allStudents.push({
+                    name: entry.name,
+                    score: average,
+                    section: entry.section
+                });
+            });
+
+            // Sort descending
+            allStudents.sort((a, b) => b.score - a.score);
+
+            // Take All Users (User requested full list)
+            const topStudents = allStudents;
+
+            renderTopList(topStudents);
+        }
+
+        function renderTopList(students) {
+            const tbody = document.getElementById('top-table-body');
+            tbody.innerHTML = '';
+
+            if (students.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4">لا توجد بيانات متاحة حالياً.</td></tr>';
+                return;
+            }
+
+            let rank = 1;
+            students.forEach((s, index) => {
+                // Handle ties (optional, for now simple increment)
+                // If score same as prev, rank should be same?
+                if (index > 0 && s.score < students[index - 1].score) {
+                    rank = index + 1;
+                }
+
+                let badgeClass = 'rank-other';
+                if (index === 0) badgeClass = 'rank-1';
+                else if (index === 1) badgeClass = 'rank-2';
+                else if (index === 2) badgeClass = 'rank-3';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><div class="rank-badge ${badgeClass}">${rank}</div></td>
+                    <td style="font-weight: bold;">${s.name}</td>
+                    <td><span class="score-display">${s.score}</span></td>
+                    <td>${s.section}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+    </script>
+</body>
+
+</html>

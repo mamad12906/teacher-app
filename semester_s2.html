@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سجل الفصل الثاني</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="xlsx.full.min.js"></script>
+    <style>
+        .input-cell {
+            width: 50px;
+            padding: 5px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            transition: border-color 0.3s;
+            background: var(--cell-input);
+            color: var(--text-primary);
+        }
+
+        .input-cell:focus {
+            border-color: var(--accent-color);
+            outline: none;
+        }
+
+        .read-only-cell {
+            background-color: var(--cell-read-only);
+            color: var(--text-primary);
+            font-weight: bold;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="user-info">
+                <button id="back-btn" class="btn btn-icon" title="رجوع"><i class="fas fa-arrow-right"></i></button>
+                <div style="display: flex; flex-direction: column;">
+                    <span style="font-weight: bold; font-size: 1.2rem;">سجل الدرجات - فصل 2</span>
+                    <span id="breadcrumb-display" style="font-size: 0.9rem; color: var(--text-secondary);"></span>
+                </div>
+            </div>
+            <div class="actions">
+                <button onclick="exportTableToWord('record-table', 'سجل_فصلي_ف2')" class="btn btn-icon"
+                    title="تصدير Word"><i class="fas fa-file-word"></i></button>
+                <button onclick="exportTableToExcel('record-table', 'سجل_فصلي_ف2')" class="btn btn-icon"
+                    title="تصدير Excel"><i class="fas fa-file-excel"></i></button>
+                <button onclick="window.print()" class="btn btn-icon" title="طباعة السجل"><i
+                        class="fas fa-print"></i></button>
+                <button id="theme-toggle" class="btn btn-icon"><i class="fas fa-moon"></i></button>
+            </div>
+        </header>
+
+        <main>
+            <div class="card">
+                <div
+                    style="margin-bottom: 20px; padding: 15px; background: #e8f5e9; border-radius: 8px; display: flex; align-items: center; border: 1px solid #c8e6c9;">
+                    <i class="fas fa-check-circle" style="color: #2e7d32; margin-left:10px; font-size:1.2rem;"></i>
+                    <span style="font-weight: bold; color: #2e7d32;">المزامنة التلقائية مفعلة (مع سجل المتابعة اليومي -
+                        فصل 2)</span>
+                </div>
+
+                <div class="table-container">
+                    <table id="record-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" style="width: 50px;">#</th>
+                                <th rowspan="2" style="width: 200px;">اسم الطالب</th>
+                                <th colspan="3" class="month-header" id="header-m1"
+                                    style="background-color: var(--col-m1-header); color: var(--th-text); border-bottom-color: var(--accent-color);">
+                                    شهر 1</th>
+                                <th colspan="3" class="month-header" id="header-m2"
+                                    style="background-color: var(--col-m2-header); color: var(--th-text); border-bottom-color: var(--success-color);">
+                                    شهر 2</th>
+                                <th rowspan="2"
+                                    style="width: 80px; background-color: var(--col-final-bg); color: var(--col-final-text);">
+                                    معدل الفصل
+                                </th>
+                            </tr>
+                            <tr>
+                                <!-- Month 1 -->
+                                <th style="width: 70px; background-color:var(--col-m1-bg);">يومي</th>
+                                <th style="width: 70px; background-color:var(--col-m1-bg);">تحريري</th>
+                                <th style="width: 70px; background-color:var(--col-m1-header);">المعدل</th>
+                                <!-- Month 2 -->
+                                <th style="width: 70px; background-color:var(--col-m2-bg);">يومي</th>
+                                <th style="width: 70px; background-color:var(--col-m2-bg);">تحريري</th>
+                                <th style="width: 70px; background-color:var(--col-m2-header);">المعدل</th>
+                            </tr>
+                        </thead>
+                        <tbody id="record-table-body">
+                            <!-- Rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+    <script>
+        const RECORD_TYPE = 'semester_s2';
+        let className, sectionName;
+        let semesterData = [];
+        let currentSubject = '';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            className = params.get('className');
+            sectionName = params.get('sectionName');
+            currentSubject = params.get('subject') || '';
+
+            if (!className || !sectionName) {
+                alert('خطأ في الرابط');
+                return;
+            }
+
+            document.getElementById('breadcrumb-display').textContent = `${className} / ${sectionName}` + (currentSubject ? ` (${currentSubject})` : '');
+            document.getElementById('back-btn').onclick = () => {
+                window.location.href = `section_dashboard.html?className=${encodeURIComponent(className)}&sectionName=${encodeURIComponent(sectionName)}&subject=${encodeURIComponent(currentSubject)}`;
+            };
+
+            loadData();
+        });
+
+        function loadData() {
+            semesterData = DataManager.getRecordData(className, sectionName, RECORD_TYPE, currentSubject) || [];
+
+            // Sync from Single Daily Record S2
+            const dailyData = DataManager.getRecordData(className, sectionName, 'daily_s2', currentSubject) || [];
+
+            // 1. Sync Students - STRICT MATCH to Daily Record
+            // Daily Record is the MASTER for student list (Count & Names)
+
+            // ALWAYS rebuild from Daily Data. If Daily is empty, Semester becomes empty.
+            if (true) {
+                const newSemesterData = [];
+                const seenIds = new Set();
+
+                dailyData.forEach(ds => {
+                    if (seenIds.has(ds.id)) return;
+                    seenIds.add(ds.id);
+
+                    // Try to find existing data to preserve written scores
+                    const existing = semesterData.find(sd => sd.id === ds.id);
+
+                    if (existing) {
+                        // Update name from Daily, keep scores
+                        existing.name = ds.name;
+                        newSemesterData.push(existing);
+                    } else {
+                        // New Student
+                        newSemesterData.push({
+                            id: ds.id,
+                            name: ds.name,
+                            m1_daily: 0,
+                            m1_written: 0,
+                            m2_daily: 0,
+                            m2_written: 0
+                        });
+                    }
+                });
+
+                // Replace strictly: This removes students not in Daily Record
+                semesterData = newSemesterData;
+            }
+
+            // 2. LIVE SYNC Logic - Identical Sync to both months
+            semesterData.forEach(student => {
+                const dailyStudent = dailyData.find(d => d.id === student.id);
+                if (dailyStudent) {
+                    let total = 0;
+                    // Calculate Total Score from Checks
+                    if (dailyStudent.scores) {
+                        Object.values(dailyStudent.scores).forEach(v => total += v);
+                    }
+
+                    // Apply SAME total to both Months
+                    student.m1_daily = total;
+                    student.m2_daily = total;
+                }
+            });
+
+            saveData();
+            renderTable();
+        }
+
+        function saveData() {
+            DataManager.saveRecordData(className, sectionName, RECORD_TYPE, semesterData, currentSubject);
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('record-table-body');
+            tbody.innerHTML = '';
+
+            semesterData.forEach((student, index) => {
+                const tr = document.createElement('tr');
+
+                // Standard Float Calculation with "Jabr" (Rounding Up)
+                const m1_daily = parseFloat(student.m1_daily || 0);
+                const m1_written = parseFloat(student.m1_written || 0);
+                const m1_avg = Math.ceil((m1_daily + m1_written) / 2);
+
+                const m2_daily = parseFloat(student.m2_daily || 0);
+                const m2_written = parseFloat(student.m2_written || 0);
+                const m2_avg = Math.ceil((m2_daily + m2_written) / 2);
+
+                const final_calc = Math.ceil((m1_avg + m2_avg) / 2);
+
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td style="font-weight:bold;">${student.name}</td>
+                    
+                    <!-- Month 1 -->
+                    <td class="read-only-cell" style="background:var(--col-m1-bg);">${m1_daily}</td>
+                    <td><input type="number" class="input-cell" value="${m1_written}" onchange="updateScore(${index}, 'm1_written', this.value)" style="background:var(--cell-input); color:var(--text-primary);"></td>
+                    <td class="read-only-cell" style="background:var(--col-m1-header); color:var(--text-primary); font-weight:bold;">${formatScore(m1_avg)}</td>
+
+                    <!-- Month 2 -->
+                    <td class="read-only-cell" style="background:var(--col-m2-bg);">${m2_daily}</td>
+                    <td><input type="number" class="input-cell" value="${m2_written}" onchange="updateScore(${index}, 'm2_written', this.value)" style="background:var(--cell-input); color:var(--text-primary);"></td>
+                    <td class="read-only-cell" style="background:var(--col-m2-header); color:var(--text-primary); font-weight:bold;">${formatScore(m2_avg)}</td>
+
+                    <!-- Final -->
+                    <td class="read-only-cell" style="background:var(--col-final-bg); color:var(--col-final-text); font-size:1.1rem; font-weight:800;">${formatScore(final_calc)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function formatScore(num) {
+            // Keep up to 2 decimal places if necessary, remove trailing zeros
+            if (Number.isInteger(num)) return num;
+            return parseFloat(num.toFixed(2));
+        }
+
+        function updateScore(index, field, value) {
+            semesterData[index][field] = parseFloat(value) || 0;
+            saveData();
+            renderTable(); // Re-render to update averages
+        }
+    </script>
+</body>
+
+</html>

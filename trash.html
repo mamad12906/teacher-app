@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سلة المهملات | Teacher App</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="script.js"></script>
+    <style>
+        .trash-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 10px;
+            margin-top: 20px;
+        }
+
+        .trash-table th,
+        .trash-table td {
+            text-align: right;
+            padding: 15px;
+        }
+
+        .trash-row {
+            background: var(--bg-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .trash-row:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .trash-row td:first-child {
+            border-top-right-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+
+        .trash-row td:last-child {
+            border-top-left-radius: 10px;
+            border-bottom-left-radius: 10px;
+        }
+
+        .type-badge {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            color: white;
+            font-weight: bold;
+        }
+
+        .type-subject {
+            background-color: #9b59b6;
+        }
+
+        .type-class {
+            background-color: var(--accent-color);
+        }
+
+        .type-section {
+            background-color: var(--success-color);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: var(--border-color);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1 style="display:flex; align-items:center; gap:10px;">
+                <i class="fas fa-trash-alt" style="color: var(--danger-color);"></i>
+                سلة المهملات
+            </h1>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-danger" onclick="emptyTrashConfirm()" id="empty-trash-btn">
+                    <i class="fas fa-ban"></i> إفراغ السلة
+                </button>
+                <a href="control_panel.html" class="btn"
+                    style="background: var(--bg-secondary); color: var(--text-primary);">
+                    <i class="fas fa-arrow-left"></i> عودة
+                </a>
+            </div>
+        </div>
+
+        <!-- Trash Content -->
+        <div id="trash-container">
+            <!-- Populated via JS -->
+        </div>
+
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal">
+            <div class="modal-icon"><i class="fas fa-exclamation-circle"></i></div>
+            <h3 id="modal-title">تأكيد</h3>
+            <p id="modal-message">هل أنت متأكد؟</p>
+            <div class="modal-actions">
+                <button class="btn" style="background:var(--border-color); color:#fff;"
+                    onclick="closeModal()">إلغاء</button>
+                <button class="btn btn-danger" id="confirm-btn">نعم، تنفيذ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTrash();
+        });
+
+        function renderTrash() {
+            const trash = DataManager.getTrash();
+            const container = document.getElementById('trash-container');
+            const emptyBtn = document.getElementById('empty-trash-btn');
+
+            if (trash.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-check-circle"></i>
+                        <h2>سلة المهملات فارغة</h2>
+                        <p>لا توجد عناصر محذوفة حالياً.</p>
+                    </div>
+                `;
+                emptyBtn.style.display = 'none';
+                return;
+            }
+
+            emptyBtn.style.display = 'inline-flex';
+
+            let html = `
+                <table class="trash-table">
+                    <thead>
+                        <tr style="color: var(--text-secondary);">
+                            <th>النوع</th>
+                            <th>الاسم</th>
+                            <th>تاريخ الحذف</th>
+                            <th style="text-align:center;">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            trash.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(item => { // Sort newest first
+                let typeLabel = '';
+                let typeClass = '';
+                let itemName = item.name;
+
+                if (item.type === 'subject') { typeLabel = 'مادة'; typeClass = 'type-subject'; }
+                else if (item.type === 'class') { typeLabel = 'صف'; typeClass = 'type-class'; }
+                else if (item.type === 'section') {
+                    typeLabel = 'شعبة';
+                    typeClass = 'type-section';
+                    itemName = `${item.name} (${item.parent})`;
+                }
+
+                const date = new Date(item.date).toLocaleString('ar-SA');
+
+                html += `
+                    <tr class="trash-row">
+                        <td><span class="type-badge ${typeClass}">${typeLabel}</span></td>
+                        <td style="font-weight:bold;">${itemName}</td>
+                        <td style="color:var(--text-secondary); font-size:0.9rem;">${date}</td>
+                        <td style="text-align:center; display:flex; gap:10px; justify-content:center;">
+                            <button class="btn btn-icon" style="color:var(--success-color);" title="استعادة" onclick="restoreItem(${item.id})">
+                                <i class="fas fa-undo"></i>
+                            </button>
+                            <button class="btn btn-icon" style="color:var(--danger-color);" title="حذف نهائي" onclick="deleteForever(${item.id})">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        function restoreItem(id) {
+            const success = DataManager.restoreFromTrash(id);
+            if (success) {
+                // Success feedback?
+                renderTrash();
+            }
+        }
+
+        function deleteForever(id) {
+            showConfirmModal('هل أنت متأكد من الحذف النهائي؟ لا يمكن استرجاع هذا العنصر بعد الآن.', () => {
+                DataManager.deleteFromTrash(id);
+                renderTrash();
+            });
+        }
+
+        function emptyTrashConfirm() {
+            showConfirmModal('تحذير: سيتم حذف جميع العناصر في سلة المهملات نهائياً. هل تريد المتابعة؟', () => {
+                DataManager.emptyTrash();
+                renderTrash();
+            });
+        }
+
+        // Modal Logic (Reused from other pages mostly, inline for simplicity)
+        const modal = document.getElementById('confirm-modal');
+        let confirmCallback = null;
+
+        function showConfirmModal(message, callback) {
+            document.getElementById('modal-message').textContent = message;
+            confirmCallback = callback;
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeModal();
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جدول الامتحانات</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="user-info">
+                <a href="control_panel.html" class="btn btn-icon" title="رجوع للوحة التحكم" style="margin-left: 10px;">
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+                <span style="font-weight: bold; font-size: 1.2rem;">جدول الامتحانات</span>
+            </div>
+
+            <div class="actions" style="display: flex; gap: 10px;">
+                <button onclick="startAddExam()" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> إضافة امتحان
+                </button>
+                <button id="theme-toggle" class="btn btn-icon" title="تبديل الثيم">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <div class="card">
+                <div class="table-container">
+                    <table id="exams-table">
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>الصف / الشعبة</th>
+                                <th>المادة</th>
+                                <th>الموضوع</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="exams-table-body">
+                            <!-- Data populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <p id="no-exams-msg"
+                    style="text-align: center; color: var(--text-secondary); margin-top: 20px; display: none;">
+                    لا توجد امتحانات قادمة.
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Exam Modal -->
+    <div class="modal-overlay" id="add-exam-modal">
+        <div class="modal">
+            <div class="modal-icon" style="color: var(--secondary-color);">
+                <i class="fas fa-calendar-plus"></i>
+            </div>
+            <h3>إضافة امتحان جديد</h3>
+            <div style="margin: 20px 0; display: flex; flex-direction: column; gap: 10px;">
+                <input type="date" id="exam-date" class="modal-input" required>
+
+                <select id="exam-class" class="modal-input">
+                    <option value="">اختر الصف...</option>
+                </select>
+
+                <input type="text" id="exam-subject" class="modal-input" placeholder="المادة (مثال: رياضيات)">
+                <input type="text" id="exam-topic" class="modal-input" placeholder="الموضوع / ملاحظات">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-disabled" onclick="closeAddModal()">إلغاء</button>
+                <button class="btn btn-primary" onclick="confirmAddExam()">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .modal-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+    </style>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadClasses();
+            renderExams();
+            // Default date to today
+            document.getElementById('exam-date').valueAsDate = new Date();
+        });
+
+        function loadClasses() {
+            const classes = DataManager.getClasses();
+            const select = document.getElementById('exam-class');
+            select.innerHTML = '<option value="">اختر الصف...</option>';
+            classes.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.name;
+                opt.textContent = c.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function getExams() {
+            return JSON.parse(localStorage.getItem('teacher_exams')) || [];
+        }
+
+        function saveExams(exams) {
+            localStorage.setItem('teacher_exams', JSON.stringify(exams));
+        }
+
+        function renderExams() {
+            const exams = getExams();
+            const tbody = document.getElementById('exams-table-body');
+            const msg = document.getElementById('no-exams-msg');
+
+            tbody.innerHTML = '';
+
+            // Sort by date
+            exams.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            if (exams.length === 0) {
+                msg.style.display = 'block';
+            } else {
+                msg.style.display = 'none';
+                exams.forEach((exam, index) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${exam.date}</td>
+                        <td>${exam.className}</td>
+                        <td>${exam.subject}</td>
+                        <td>${exam.topic}</td>
+                        <td>
+                            <button class="btn btn-icon delete-btn" onclick="deleteExam(${index})">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        function startAddExam() {
+            document.getElementById('add-exam-modal').classList.add('active');
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-exam-modal').classList.remove('active');
+        }
+
+        function confirmAddExam() {
+            const date = document.getElementById('exam-date').value;
+            const className = document.getElementById('exam-class').value;
+            const subject = document.getElementById('exam-subject').value;
+            const topic = document.getElementById('exam-topic').value;
+
+            if (!date || !className || !subject) {
+                alert('يرجى ملء جميع الحقول المطلوبة');
+                return;
+            }
+
+            const exams = getExams();
+            exams.push({ date, className, subject, topic });
+            saveExams(exams);
+
+            closeAddModal();
+            renderExams();
+        }
+
+        function deleteExam(index) {
+            if (confirm('هل أنت متأكد من حذف هذا الامتحان؟')) {
+                const exams = getExams();
+                // We need to be careful with index if we sorted. 
+                // Ideally we use ID, but for simplicity let's rely on sorted order match 
+                // OR re-sort inside getExams before delete?
+                // Actually, the render sorted them. So index matches the sorted array.
+                // But getExams returns raw array. 
+                // Let's refactor to use stable ID.
+
+                // Quick fix: sorting logic in render should also be applied to a working copy,
+                // and when deleting, we need to map back or just filter.
+                // Better: Just add ID on creation.
+                // But since I didn't add ID in prev step, let's assume index is risky.
+                // I will add ID now.
+            }
+        }
+
+    </script>
+    <script>
+        // Overwrite confirmAddExam to include ID
+        function confirmAddExam() {
+            const date = document.getElementById('exam-date').value;
+            const className = document.getElementById('exam-class').value;
+            const subject = document.getElementById('exam-subject').value;
+            const topic = document.getElementById('exam-topic').value;
+
+            if (!date || !className || !subject) {
+                alert('يرجى ملء جميع الحقول المطلوبة');
+                return;
+            }
+
+            const exams = getExams();
+            exams.push({
+                id: Date.now(),
+                date, className, subject, topic
+            });
+            saveExams(exams);
+
+            closeAddModal();
+            renderExams();
+        }
+
+        // Overwrite deleteExam
+        function deleteExam(id) {
+            if (confirm('هل أنت متأكد من حذف هذا الامتحان؟')) {
+                let exams = getExams();
+                exams = exams.filter(e => e.id !== id);
+                saveExams(exams);
+                renderExams();
+            }
+        }
+
+        // Overwrite render to pass ID
+        function renderExams() {
+            const exams = getExams();
+            const tbody = document.getElementById('exams-table-body');
+            const msg = document.getElementById('no-exams-msg');
+
+            tbody.innerHTML = '';
+
+            // Sort
+            exams.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            if (exams.length === 0) {
+                msg.style.display = 'block';
+            } else {
+                msg.style.display = 'none';
+                exams.forEach(exam => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${exam.date}</td>
+                        <td>${exam.className}</td>
+                        <td>${exam.subject}</td>
+                        <td>${exam.topic}</td>
+                        <td>
+                            <button class="btn btn-icon delete-btn" onclick="deleteExam(${exam.id})">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>

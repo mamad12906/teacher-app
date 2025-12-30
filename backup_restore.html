@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>النسخ الاحتياطي والاستعادة</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .backup-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            padding: 30px;
+            text-align: center;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 250px;
+        }
+
+        .backup-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-color);
+        }
+
+        .icon-large {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+        }
+
+        .backup-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-right: 4px solid #2196f3;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            color: #0d47a1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="user-info">
+                <a href="control_panel.html" class="btn btn-icon" title="رجوع" style="margin-left: 10px;">
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+                <span style="font-weight: bold; font-size: 1.2rem;">النسخ الاحتياطي والاستعادة</span>
+            </div>
+
+            <div class="actions">
+                <button id="theme-toggle" class="btn btn-icon" title="تبديل الثيم">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+
+            <div class="info-box">
+                <i class="fas fa-info-circle"></i>
+                <b>تنبيه هام:</b> يتم تخزين البيانات حالياً على هذا المتصفح فقط. لضمان عدم ضياع بياناتك، قم بإجراء نسخ
+                احتياطي بشكل دوري واحتفظ بالملف في مكان آمن.
+            </div>
+
+            <div class="backup-section">
+                <!-- Export Card -->
+                <div class="backup-card" onclick="performBackup()">
+                    <div class="icon-large" style="color: #2ecc71;">
+                        <i class="fas fa-download"></i>
+                    </div>
+                    <h3>حفظ نسخة احتياطية</h3>
+                    <p style="color: var(--text-secondary);">تنزيل ملف يحتوي على جميع بياناتك (الصفوف، الطلاب، الدرجات)
+                        لحفظه على جهازك.</p>
+                </div>
+
+                <!-- Import Card -->
+                <div class="backup-card" onclick="triggerRestore()">
+                    <div class="icon-large" style="color: #3498db;">
+                        <i class="fas fa-upload"></i>
+                    </div>
+                    <h3>استعادة نسخة سابقة</h3>
+                    <p style="color: var(--text-secondary);">استرجاع البيانات من ملف نسخة احتياطية قمت بحفظه مسبقاً.</p>
+                </div>
+            </div>
+
+            <!-- Auto-Backup Settings -->
+            <div class="card" style="margin-top: 30px; max-width: 800px; margin-left: auto; margin-right: auto;">
+                <h3 style="margin-bottom: 20px; border-bottom: 2px solid var(--bg-secondary); padding-bottom: 10px;">
+                    <i class="fas fa-cog"></i> إعدادات النسخ التلقائي
+                </h3>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px;">
+                    <div>
+                        <strong>تفعيل النسخ التلقائي</strong>
+                        <div style="margin-top: 10px; display: flex; align-items: center; gap: 10px;">
+                            <label for="backup-interval" style="color: var(--text-secondary);">كل</label>
+                            <input type="number" id="backup-interval" value="10" min="1" max="60"
+                                style="width: 60px; padding: 5px; border: 1px solid var(--border-color); border-radius: 5px; text-align: center;"
+                                onchange="updateBackupInterval()">
+                            <span style="color: var(--text-secondary);">دقائق</span>
+                        </div>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 5px;">
+                            سيقوم النظام بتنزيل ملف نسخة احتياطية بشكل آلي حسب الوقت المحدد.
+                        </p>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="auto-backup-toggle" onchange="toggleAutoBackup()">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div
+                    style="font-size: 0.8rem; color: #666; background: #fff3cd; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    تنبيه: المتصفحات قد تطلب منك السماح بتنزيل ملفات متعددة. يرجى الموافقة لضمان عمل الخاصية.
+                </div>
+            </div>
+
+            <!-- Hidden File Input -->
+            <input type="file" id="restore-file-input" style="display: none;" accept=".json"
+                onchange="performRestore(this)">
+
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        function performBackup() {
+            const data = DataManager.exportAllData();
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            const date = new Date().toISOString().split('T')[0];
+            a.download = `teacher_app_backup_${date}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            alert('تم تنزيل النسخة الاحتياطية بنجاح.');
+        }
+
+        function triggerRestore() {
+            document.getElementById('restore-file-input').click();
+        }
+
+        function performRestore(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const content = e.target.result;
+                if (confirm('تنبيه: سيتم استبدال جميع البيانات الحالية بالبيانات الموجودة في ملف النسخة الاحتياطية. هل أنت متأكد؟')) {
+                    const success = DataManager.importAllData(content);
+                    if (success) {
+                        alert('تم استعادة البيانات بنجاح!');
+                        window.location.reload();
+                    } else {
+                        alert('حدث خطأ أثناء استعادة البيانات. تأكد من أن الملف صالح.');
+                    }
+                }
+            };
+            reader.readAsText(file);
+            // Reset input so same file can be selected again if needed
+            input.value = '';
+        }
+    </script>
+</body>
+
+</html>

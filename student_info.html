@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سجل بيانات الطلاب</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .data-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-family: inherit;
+        }
+
+        .data-input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="user-info">
+                <a href="control_panel.html" class="btn btn-icon" title="رجوع للوحة التحكم" style="margin-left: 10px;">
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+                <span style="font-weight: bold; font-size: 1.2rem;">سجل بيانات الطلاب</span>
+            </div>
+
+            <div class="actions" style="display: flex; gap: 10px;">
+                <button id="theme-toggle" class="btn btn-icon" title="تبديل الثيم">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Class Selectors -->
+            <div class="card" style="margin-bottom: 20px;">
+                <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="class-select" style="display: block; margin-bottom: 5px;">الصف:</label>
+                        <select id="class-select" onchange="loadSections()"
+                            style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color);">
+                            <option value="">اختر الصف...</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="section-select" style="display: block; margin-bottom: 5px;">الشعبة:</label>
+                        <select id="section-select" onchange="loadStudents()"
+                            style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color);">
+                            <option value="">اختر الشعبة...</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student List -->
+            <div class="card" id="students-card" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2><i class="fas fa-id-card" style="margin-left: 10px; color: var(--danger-color);"></i>قائمة
+                        الطلاب</h2>
+                </div>
+
+                <div class="table-container">
+                    <table id="students-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th>اسم الطالب</th>
+                                <th>هاتف ولي الأمر</th>
+                                <th>هاتف الطالب</th>
+                                <th>العنوان / ملاحظات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="students-table-body">
+                            <!-- Data populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadClasses();
+        });
+
+        let currentClass = '';
+        let currentSection = '';
+
+        function loadClasses() {
+            const classes = DataManager.getClasses();
+            const select = document.getElementById('class-select');
+            select.innerHTML = '<option value="">اختر الصف...</option>';
+            classes.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.name;
+                opt.textContent = c.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function loadSections() {
+            const classSelect = document.getElementById('class-select');
+            currentClass = classSelect.value;
+            const select = document.getElementById('section-select');
+            select.innerHTML = '<option value="">اختر الشعبة...</option>';
+
+            document.getElementById('students-card').style.display = 'none';
+
+            if (currentClass) {
+                const sections = DataManager.getSections(currentClass);
+                sections.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.name;
+                    opt.textContent = s.name;
+                    select.appendChild(opt);
+                });
+            }
+        }
+
+        function loadStudents() {
+            const classSelect = document.getElementById('class-select');
+            const sectionSelect = document.getElementById('section-select');
+
+            currentClass = classSelect.value;
+            currentSection = sectionSelect.value;
+
+            if (!currentClass || !currentSection) return;
+
+            document.getElementById('students-card').style.display = 'block';
+
+            // Get Student Count from Daily Record Config
+            const s1Config = DataManager.getRecordConfig(currentClass, currentSection, 'daily_s1') || {};
+            const studentCount = parseInt(s1Config.studentCount) || 30;
+
+            const tbody = document.getElementById('students-table-body');
+            tbody.innerHTML = '';
+
+            for (let i = 1; i <= studentCount; i++) {
+                const studentName = DataManager.getMetaData(currentClass, currentSection, `student_${i}_name`) || `الطالب ${i}`;
+
+                // Get Saved Info
+                const phoneParent = DataManager.getMetaData(currentClass, currentSection, `student_${i}_phone_parent`) || '';
+                const phoneStudent = DataManager.getMetaData(currentClass, currentSection, `student_${i}_phone_student`) || '';
+                const address = DataManager.getMetaData(currentClass, currentSection, `student_${i}_address`) || '';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${i}</td>
+                    <td>${studentName}</td>
+                    <td>
+                        <input type="text" class="data-input" value="${phoneParent}" 
+                            placeholder="07xxxxxxxxx"
+                            onblur="saveInfo(${i}, 'phone_parent', this.value)">
+                    </td>
+                    <td>
+                        <input type="text" class="data-input" value="${phoneStudent}" 
+                            placeholder="رقم اختياري"
+                            onblur="saveInfo(${i}, 'phone_student', this.value)">
+                    </td>
+                    <td>
+                        <input type="text" class="data-input" value="${address}" 
+                            placeholder="العنوان أو ملاحظات"
+                            onblur="saveInfo(${i}, 'address', this.value)">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        function saveInfo(studentId, key, value) {
+            DataManager.saveMetaData(currentClass, currentSection, `student_${studentId}_${key}`, value);
+        }
+
+    </script>
+</body>
+
+</html>

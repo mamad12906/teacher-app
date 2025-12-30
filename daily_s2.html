@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سجل المتابعة اليومي - فصل 2</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="xlsx.full.min.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="user-info">
+                <button id="back-btn" class="btn btn-icon" title="رجوع"><i class="fas fa-arrow-right"></i></button>
+                <div style="display: flex; flex-direction: column;">
+                    <span style="font-weight: bold; font-size: 1.2rem;">سجل المتابعة اليومي (فصل 2)</span>
+                    <span id="breadcrumb-display" style="font-size: 0.9rem; color: var(--text-secondary);"></span>
+                </div>
+            </div>
+            <div class="actions">
+                <button onclick="exportTableToWord('record-table', 'سجل_يومي_ف2')" class="btn btn-icon"
+                    title="تصدير Word"><i class="fas fa-file-word"></i></button>
+                <button onclick="exportTableToExcel('record-table', 'سجل_يومي_ف2')" class="btn btn-icon"
+                    title="تصدير Excel"><i class="fas fa-file-excel"></i></button>
+                <button onclick="window.print()" class="btn btn-icon" title="طباعة السجل"><i
+                        class="fas fa-print"></i></button>
+                <button id="theme-toggle" class="btn btn-icon"><i class="fas fa-moon"></i></button>
+            </div>
+        </header>
+
+        <main>
+            <div id="setup-wizard" class="wizard-container" style="display:none;">
+                <div class="wizard-header">
+                    <div class="wizard-icon"><i class="fas fa-magic"></i></div>
+                    <h2 class="wizard-title">إعداد سجل المتابعة</h2>
+                    <p class="wizard-subtitle">قم بتخصيص السجل ليناسب احتياجاتك في خطوات بسيطة</p>
+                </div>
+
+                <!-- Stepper -->
+                <div class="stepper-wrapper">
+                    <div class="stepper-line"></div>
+                    <div class="stepper-item active" id="step-node-1">
+                        <div class="step-counter">1</div>
+                        <div class="step-label">الأساسيات</div>
+                    </div>
+                    <div class="stepper-item" id="step-node-2">
+                        <div class="step-counter">2</div>
+                        <div class="step-label">التقسيم</div>
+                    </div>
+                    <div class="stepper-item" id="step-node-3">
+                        <div class="step-counter">3</div>
+                        <div class="step-label">التأكيد</div>
+                    </div>
+                </div>
+
+                <!-- Step 1: Basics -->
+                <div class="wizard-step active" id="step-content-1">
+                    <div class="modern-form-group">
+                        <label class="modern-label">عدد الطلاب في الفصل</label>
+                        <input type="number" id="setup-student-count" class="modern-input" value="20" min="1"
+                            placeholder="مثال: 25">
+                    </div>
+                    <div class="modern-form-group">
+                        <label class="modern-label">الدرجة الكلية للسجل</label>
+                        <input type="number" id="setup-total-score" class="modern-input" value="100" min="1"
+                            placeholder="مثال: 100">
+                    </div>
+
+                    <div class="wizard-footer">
+                        <button class="btn btn-secondary" onclick="importFromS1()" style="margin-left:auto;">
+                            <i class="fas fa-file-import"></i> استيراد من الفصل 1
+                        </button>
+                        <button class="btn btn-primary" onclick="goToStep(2)">التالي <i
+                                class="fas fa-arrow-left"></i></button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Divisions -->
+                <div class="wizard-step" id="step-content-2">
+                    <div class="modern-form-group"
+                        style="background: var(--bg-primary); padding:20px; border-radius:10px;">
+                        <h4 style="margin-bottom:15px;">إضافة عمود جديد</h4>
+                        <div style="display:grid; grid-template-columns: 2fr 1fr 1fr auto; gap:10px; align-items:end;">
+                            <div>
+                                <label class="modern-label" style="font-size:0.8rem;">الاسم</label>
+                                <input type="text" id="new-col-name" class="modern-input" placeholder="يومي">
+                            </div>
+                            <div>
+                                <label class="modern-label" style="font-size:0.8rem;">الدرجة</label>
+                                <input type="number" id="new-col-max" class="modern-input" placeholder="30">
+                            </div>
+                            <div>
+                                <label class="modern-label" style="font-size:0.8rem;">قيمة ✔</label>
+                                <input type="number" id="new-col-tick" class="modern-input" placeholder="5">
+                            </div>
+                            <button class="btn btn-primary" onclick="addColumn()"
+                                style="height:48px; width:48px; border-radius:10px; display:flex; align-items:center; justify-content:center;">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="columns-list" style="max-height: 250px; overflow-y: auto; margin: 20px 0;">
+                        <!-- Columns populated here -->
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 10px;">
+                        المتبقي من الدرجة الكلية: <span id="remaining-score-display"
+                            style="font-weight:bold; color:var(--accent-color)">0</span>
+                    </div>
+
+                    <div class="wizard-footer">
+                        <button class="btn btn-secondary" onclick="goToStep(1)">السابق</button>
+                        <button class="btn btn-primary" onclick="goToStep(3)">التالي <i
+                                class="fas fa-arrow-left"></i></button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Confirm -->
+                <div class="wizard-step" id="step-content-3">
+                    <div style="text-align: center; padding: 20px;">
+                        <i class="fas fa-clipboard-check"
+                            style="font-size: 4rem; color: var(--success-color); margin-bottom: 20px;"></i>
+                        <h3>ملخص الإعدادات</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 20px;">يرجى مراجعة التفاصيل قبل الحفظ</p>
+
+                        <div
+                            style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; text-align: right; display:inline-block; min-width:300px;">
+                            <p><strong>عدد الطلاب:</strong> <span id="review-count">-</span></p>
+                            <p><strong>الدرجة الكلية:</strong> <span id="review-total">-</span></p>
+                            <p><strong>عدد الأعمدة:</strong> <span id="review-cols">-</span></p>
+                        </div>
+
+                        <div id="validation-msg"
+                            style="margin-top: 20px; color: var(--danger-color); font-weight: bold; display:none;">
+                            <i class="fas fa-exclamation-circle"></i> مجموع الأعمدة لا يساوي الدرجة الكلية!
+                        </div>
+                    </div>
+
+                    <div class="wizard-footer">
+                        <button class="btn btn-secondary" onclick="goToStep(2)">السابق</button>
+                        <button class="btn btn-success" id="final-save-btn" onclick="saveConfiguration()">
+                            <i class="fas fa-save"></i> حفظ وإنهاء
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom Modal -->
+            <div id="confirm-modal" class="modal-overlay">
+                <div class="modal">
+                    <div class="modal-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <h3 id="modal-title">هل أنت متأكد؟</h3>
+                    <p id="modal-desc" style="color:var(--text-secondary); margin-bottom:20px;">لا يمكن التراجع عن هذا
+                        الإجراء</p>
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" onclick="closeModal()">إلغاء</button>
+                        <button class="btn btn-danger" id="modal-confirm-btn">نعم، تنفيذ</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="record-view" class="card" style="display:none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3>سجل المتابعة اليومي</h3>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <span class="badge" id="total-score-badge"></span>
+
+                        <div class="dropdown" style="position: relative; display: inline-block;">
+                            <button onclick="toggleMenu()" class="btn btn-secondary" style="padding: 5px 10px;">
+                                <i class="fas fa-ellipsis-v"></i> خيارات
+                            </button>
+                            <div id="options-menu"
+                                style="display: none; position: absolute; left: 0; top: 100%; background: white; border: 1px solid #ddd; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 100; min-width: 150px;">
+                                <a href="javascript:void(0)" onclick="editConfiguration()"
+                                    style="display: block; padding: 10px; color: #333; text-decoration: none; border-bottom: 1px solid #eee;">
+                                    <i class="fas fa-edit"></i> تعديل إعدادات السجل
+                                </a>
+                                <a href="javascript:void(0)" onclick="confirmResetScores()"
+                                    style="display: block; padding: 10px; color: #333; text-decoration: none; border-bottom: 1px solid #eee;">
+                                    <i class="fas fa-eraser"></i> تصفير الدرجات
+                                </a>
+                                <a href="javascript:void(0)" onclick="importFromS1()"
+                                    style="display: block; padding: 10px; color: #333; text-decoration: none; border-bottom: 1px solid #eee;">
+                                    <i class="fas fa-file-import"></i> استيراد من الفصل 1
+                                </a>
+                                <a href="javascript:void(0)" onclick="confirmDeleteRecord()"
+                                    style="display: block; padding: 10px; color: var(--danger-color); text-decoration: none;">
+                                    <i class="fas fa-trash"></i> حذف السجل
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="record-table">
+                        <thead>
+                            <tr id="table-header-row">
+                                <th style="width: 50px;">#</th>
+                                <th style="width: 200px;">اسم الطالب</th>
+                                <!-- Dynamic Headers -->
+                                <th style="width: 80px;">المجموع</th>
+                            </tr>
+                        </thead>
+                        <tbody id="record-table-body">
+                            <!-- Dynamic Rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+    <script>
+        // Constants / Globals
+        const RECORD_TYPE = 'daily_s2';
+        let className, sectionName;
+        let currentSubject = '';
+        let currentConfig = null;
+        let currentData = null;
+
+        // Wizard State
+        let wizardColumns = [];
+        let currentStep = 1;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            className = params.get('className');
+            sectionName = params.get('sectionName');
+            currentSubject = params.get('subject') || '';
+
+            if (!className || !sectionName) {
+                alert('خطأ في الرابط');
+                return;
+            }
+
+            document.getElementById('breadcrumb-display').textContent = `${className} / ${sectionName}` + (currentSubject ? ` (${currentSubject})` : '');
+            document.getElementById('back-btn').onclick = () => {
+                window.location.href = `section_dashboard.html?className=${encodeURIComponent(className)}&sectionName=${encodeURIComponent(sectionName)}&subject=${encodeURIComponent(currentSubject)}`;
+            };
+
+            loadRecord();
+        });
+
+        // --- Wizard Navigation ---
+        function goToStep(step) {
+            // Validation
+            if (step === 2 && currentStep === 1) {
+                const count = document.getElementById('setup-student-count').value;
+                const total = document.getElementById('setup-total-score').value;
+                if (!count || count <= 0 || !total || total <= 0) {
+                    alert('يرجى إدخال بيانات صحيحة');
+                    return;
+                }
+            }
+
+            if (step === 3) {
+                // Check Total
+                const total = parseInt(document.getElementById('setup-total-score').value);
+                const currentTotal = wizardColumns.reduce((s, c) => s + c.max, 0);
+
+                document.getElementById('review-count').innerText = document.getElementById('setup-student-count').value;
+                document.getElementById('review-total').innerText = total;
+                document.getElementById('review-cols').innerText = wizardColumns.length;
+
+                const saveBtn = document.getElementById('final-save-btn');
+                const msg = document.getElementById('validation-msg');
+
+                if (currentTotal !== total) {
+                    msg.style.display = 'block';
+                    msg.innerHTML = `<i class="fas fa-exclamation-circle"></i> المجموع (${currentTotal}) لا يساوي الدرجة الكلية (${total})!`;
+                    saveBtn.disabled = true;
+                    saveBtn.style.opacity = '0.5';
+                } else {
+                    msg.style.display = 'none';
+                    saveBtn.disabled = false;
+                    saveBtn.style.opacity = '1';
+                }
+            }
+
+            // UI Update
+            document.querySelectorAll('.wizard-step').forEach(el => el.classList.remove('active'));
+            document.getElementById(`step-content-${step}`).classList.add('active');
+
+            document.querySelectorAll('.stepper-item').forEach(el => {
+                el.classList.remove('active', 'completed');
+            });
+
+            for (let i = 1; i < step; i++) {
+                document.getElementById(`step-node-${i}`).classList.add('completed');
+            }
+            document.getElementById(`step-node-${step}`).classList.add('active');
+
+            currentStep = step;
+            if (step === 2) renderWizardColumns();
+        }
+
+        function addColumn() {
+            const nameInput = document.getElementById('new-col-name');
+            const maxInput = document.getElementById('new-col-max');
+            const tickInput = document.getElementById('new-col-tick');
+
+            const name = nameInput.value.trim();
+            const max = parseInt(maxInput.value);
+            const tick = parseInt(tickInput.value);
+
+            if (!name || isNaN(max) || isNaN(tick)) {
+                showAlert('بيانات ناقصة', 'يرجى ملء جميع الحقول (الاسم، الدرجة، العلامة)');
+                return;
+            }
+            if (tick > max) {
+                showAlert('خطأ في القيم', 'قيمة العلامة (✔) يجب أن تكون أقل من أو تساوي درجة العمود!');
+                return;
+            }
+
+            // --- Total Score Validation ---
+            const totalScore = parseInt(document.getElementById('setup-total-score').value) || 0;
+            const currentTotal = wizardColumns.reduce((s, c) => s + c.max, 0);
+
+            if (currentTotal + max > totalScore) {
+                const remaining = totalScore - currentTotal;
+                showAlert('تجاوز الحد المسموح', `لا يمكن إضافة هذا العمود. الدرجة المتبقية هي ${remaining} فقط، بينما تحاول إضافة ${max}.`);
+                return;
+            }
+
+            const id = 'col_' + Date.now();
+            wizardColumns.push({ id, name, max, tick, type: 'checkbox' });
+
+            nameInput.value = '';
+            maxInput.value = '';
+            tickInput.value = '';
+            renderWizardColumns();
+        }
+
+        function removeColumn(id) {
+            wizardColumns = wizardColumns.filter(c => c.id !== id);
+            renderWizardColumns();
+        }
+
+        function renderWizardColumns() {
+            const container = document.getElementById('columns-list');
+            container.innerHTML = '';
+            let currentTotal = 0;
+            const totalScore = parseInt(document.getElementById('setup-total-score').value) || 0;
+
+            if (wizardColumns.length === 0) {
+                container.innerHTML = '<div style="color:#999; text-align:center; padding:20px;">لا يوجد أعمدة بعد</div>';
+            } else {
+                wizardColumns.forEach(col => {
+                    currentTotal += col.max;
+                    const div = document.createElement('div');
+                    div.className = 'column-card';
+                    div.innerHTML = `
+                        <div style="font-weight:bold; font-size:1.1rem;">${col.name}</div>
+                        <div>
+                            <span class="badge" style="background:var(--bg-primary); color:var(--text-primary); border:1px solid #ddd;">${col.max} درجة</span>
+                            <span class="badge" style="background:var(--bg-primary); color:var(--text-primary); border:1px solid #ddd;">✔ = ${col.tick}</span>
+                        </div>
+                        <button class="btn btn-icon" onclick="removeColumn('${col.id}')" style="color:var(--danger-color)"><i class="fas fa-trash"></i></button>
+                    `;
+                    container.appendChild(div);
+                });
+            }
+
+            const remaining = totalScore - currentTotal;
+            const remDisplay = document.getElementById('remaining-score-display');
+            remDisplay.innerText = remaining;
+            remDisplay.style.color = remaining === 0 ? 'var(--success-color)' : (remaining > 0 ? 'var(--accent-color)' : 'var(--danger-color)');
+        }
+
+        // --- Core Logic ---
+
+        function loadRecord() {
+            currentConfig = DataManager.getRecordConfig(className, sectionName, RECORD_TYPE, currentSubject);
+
+            if (!currentConfig) {
+                openWizard();
+            } else {
+                document.getElementById('setup-wizard').style.display = 'none';
+                document.getElementById('record-view').style.display = 'block';
+                renderTable();
+            }
+        }
+
+        function openWizard() {
+            document.getElementById('setup-wizard').style.display = 'block';
+            document.getElementById('record-view').style.display = 'none';
+            goToStep(1);
+        }
+
+        function editConfiguration() {
+            if (!currentConfig) return;
+
+            // Populate Fields
+            document.getElementById('setup-student-count').value = currentConfig.studentCount;
+            document.getElementById('setup-total-score').value = currentConfig.totalScore;
+            wizardColumns = JSON.parse(JSON.stringify(currentConfig.columns)); // Deep copy to detect new/del
+
+            openWizard();
+        }
+
+        function saveConfiguration() {
+            const studentCount = parseInt(document.getElementById('setup-student-count').value);
+            const totalScore = parseInt(document.getElementById('setup-total-score').value);
+
+            const newConfig = {
+                totalScore,
+                studentCount,
+                columns: wizardColumns
+            };
+
+            // Merge Data logic
+            let data = DataManager.getRecordData(className, sectionName, RECORD_TYPE, currentSubject) || [];
+
+            // 1. Adjust Student Count
+            const oldDataMap = {};
+            data.forEach(s => oldDataMap[s.id] = s); // simple map ID -> Student
+
+            // We need to re-generate the array to match "studentCount"
+            // Strategy: Keep first N existing students, add new ones if needed
+            const newData = [];
+
+            for (let i = 0; i < studentCount; i++) {
+                let student = data[i]; // Try to get existing at index
+                if (!student) {
+                    // Create New
+                    student = {
+                        id: Date.now() + i,
+                        name: `طالب ${i + 1}`,
+                        scores: {},
+                        checkStates: {}
+                    };
+                }
+
+                // 2. Adjust Columns
+                // Remove deleted columns data
+                const newScores = {};
+                const newStates = {};
+
+                wizardColumns.forEach(col => {
+                    // Copy existing score if col exists
+                    newScores[col.id] = student.scores[col.id] || 0;
+
+                    // Adjust States Array Size if Max/Tick changed
+                    const neededBoxes = Math.floor(col.max / col.tick);
+                    let existingStates = student.checkStates[col.id] || [];
+
+                    // Resize array
+                    if (existingStates.length > neededBoxes) {
+                        existingStates = existingStates.slice(0, neededBoxes);
+                    } else {
+                        while (existingStates.length < neededBoxes) {
+                            existingStates.push(0);
+                        }
+                    }
+                    newStates[col.id] = existingStates;
+
+                    // Recalculate Score based on valid states (in case Tick changed)
+                    const checks = existingStates.filter(s => s === 1).length;
+                    newScores[col.id] = checks * col.tick;
+                });
+
+                student.scores = newScores;
+                student.checkStates = newStates;
+                newData.push(student);
+            }
+
+            DataManager.saveRecordConfig(className, sectionName, RECORD_TYPE, newConfig, currentSubject);
+            DataManager.saveRecordData(className, sectionName, RECORD_TYPE, newData, currentSubject);
+
+            loadRecord();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('record-table-body');
+            const theadRow = document.getElementById('table-header-row');
+
+            // Reset Header
+            theadRow.innerHTML = `
+                <th style="width: 50px;">#</th>
+                <th style="width: 200px;">اسم الطالب</th>
+            `;
+
+            currentConfig.columns.forEach(col => {
+                const th = document.createElement('th');
+                th.innerHTML = `${col.name} <br><small style="font-weight:normal; font-size:0.8rem;">(${col.max})</small>`;
+                th.style.textAlign = 'center';
+                theadRow.appendChild(th);
+            });
+
+            const thTotal = document.createElement('th');
+            thTotal.innerText = 'المجموع';
+            thTotal.style.width = '80px';
+            theadRow.appendChild(thTotal);
+
+            // Build Body
+            currentData = DataManager.getRecordData(className, sectionName, RECORD_TYPE, currentSubject);
+            tbody.innerHTML = '';
+
+            currentData.forEach((student, index) => {
+                const tr = document.createElement('tr');
+
+                // Static Info
+                let html = `
+                    <td>${index + 1}</td>
+                    <td><input type="text" value="${student.name}" onfocus="this.select()" onchange="updateName(${index}, this.value)" style="border:none; background:transparent; width:100%; font-weight:bold;"></td>
+                `;
+
+                let studentTotal = 0;
+
+                // Dynamic Columns
+                currentConfig.columns.forEach(col => {
+                    const currentVal = student.scores[col.id] || 0;
+                    studentTotal += currentVal;
+
+                    const boxStates = student.checkStates[col.id];
+
+                    let checksHTML = '<div style="display:flex; justify-content:center; gap:5px; flex-wrap:wrap;">';
+                    boxStates.forEach((state, boxIndex) => {
+                        checksHTML += renderBox(index, col.id, boxIndex, state, col.tick);
+                    });
+                    checksHTML += `</div>`;
+
+                    html += `<td style="padding:10px;">${checksHTML}</td>`;
+                });
+
+                // Total Column
+                html += `<td style="text-align:center; font-weight:bold; font-size:1.1rem; color:var(--accent-color);">${studentTotal}</td>`;
+
+                tr.innerHTML = html;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('total-score-badge').innerText = `الدرجة الكاملة: ${currentConfig.totalScore}`;
+        }
+
+        // --- Tri-State Logic ---
+        function renderBox(studentIndex, colId, boxIndex, state, tickValue) {
+            let color = '#eee';
+            let icon = '';
+            let borderColor = '#ccc';
+
+            if (state === 1) { // Checked
+                color = 'var(--success-color)';
+                icon = '<i class="fas fa-check" style="color:white; font-size:0.8rem;"></i>';
+                borderColor = 'var(--success-color)';
+            } else if (state === 2) { // Crossed
+                color = 'var(--danger-color)';
+                icon = '<i class="fas fa-times" style="color:white; font-size:0.8rem;"></i>';
+                borderColor = 'var(--danger-color)';
+            }
+
+            return `
+            <div onclick="toggleBox(${studentIndex}, '${colId}', ${boxIndex}, ${tickValue})" 
+                 style="width:24px; height:24px; border-radius:4px; border:2px solid ${borderColor}; background-color:${color}; display:flex; align-items:center; justify-content:center; cursor:pointer; user-select:none; transition:all 0.2s;">
+                ${icon}
+            </div>
+            `;
+        }
+
+        function toggleBox(studentIndex, colId, boxIndex, tickValue) {
+            const student = currentData[studentIndex];
+            const currentState = student.checkStates[colId][boxIndex];
+
+            // Cycle: 0 -> 1 -> 2 -> 0
+            let newState = 0;
+            if (currentState === 0) newState = 1;
+            else if (currentState === 1) newState = 2;
+            else if (currentState === 2) newState = 0;
+
+            // Update State
+            student.checkStates[colId][boxIndex] = newState;
+
+            // Recalculate Score for this column
+            const allStates = student.checkStates[colId];
+            const checkCount = allStates.filter(s => s === 1).length;
+            student.scores[colId] = checkCount * tickValue;
+
+            // Save and Render
+            DataManager.saveRecordData(className, sectionName, RECORD_TYPE, currentData, currentSubject);
+            renderTable();
+        }
+
+        function updateName(index, newName) {
+            currentData[index].name = newName;
+            DataManager.saveRecordData(className, sectionName, RECORD_TYPE, currentData, currentSubject);
+        }
+
+        // --- Modal Logic ---
+        let pendingAction = null;
+
+        function showConfirmModal(title, desc, action) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-desc').innerText = desc;
+            pendingAction = action;
+            document.getElementById('confirm-modal').classList.add('active');
+
+            // Hide menu
+            document.getElementById('options-menu').style.display = 'none';
+        }
+
+        function closeModal() {
+            document.getElementById('confirm-modal').classList.remove('active');
+            pendingAction = null;
+        }
+
+        document.getElementById('modal-confirm-btn').onclick = function () {
+            if (pendingAction) pendingAction();
+            closeModal();
+        };
+
+        // --- Menu & Tools ---
+        function toggleMenu() {
+            const menu = document.getElementById('options-menu');
+            menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+        }
+
+        // Close menu if clicked outside
+        window.onclick = function (event) {
+            if (!event.target.matches('.btn-secondary') && !event.target.matches('.fa-ellipsis-v')) {
+                const menu = document.getElementById('options-menu');
+                if (menu && menu.style.display === 'block') {
+                    menu.style.display = 'none';
+                }
+            }
+        }
+
+        function confirmResetScores() {
+            showConfirmModal('تصفير الدرجات', 'هل أنت متأكد من تصفير جميع الدرجات؟ لا يمكن التراجع عن هذا الإجراء.', performResetScores);
+        }
+
+        function performResetScores() {
+            currentData.forEach(student => {
+                // Reset Scores
+                for (let key in student.scores) {
+                    student.scores[key] = 0;
+                }
+                // Reset States
+                for (let key in student.checkStates) {
+                    student.checkStates[key] = student.checkStates[key].map(() => 0);
+                }
+            });
+
+            DataManager.saveRecordData(className, sectionName, RECORD_TYPE, currentData, currentSubject);
+            renderTable();
+        }
+
+        function confirmDeleteRecord() {
+            showConfirmModal('حذف السجل', 'تحذير: سيتم حذف إعدادات السجل وجميع الدرجات والعودة إلى صفحة الإعداد.', performDeleteRecord);
+        }
+
+        function performDeleteRecord() {
+            // Remove Config
+            const configKey = DataManager._getRecordKey(className, sectionName, RECORD_TYPE, currentSubject);
+            localStorage.removeItem(configKey);
+
+            // Remove Data
+            const dataKey = DataManager._getDataKey(className, sectionName, RECORD_TYPE, currentSubject);
+            localStorage.removeItem(dataKey);
+
+            location.reload();
+        }
+
+        // --- Import Logic ---
+        function importFromS1() {
+            // 1. Check if S1 data exists
+            const s1Config = DataManager.getRecordConfig(className, sectionName, 'daily_s1', currentSubject);
+            const s1Data = DataManager.getRecordData(className, sectionName, 'daily_s1', currentSubject);
+
+            if (!s1Config || !s1Data || s1Data.length === 0) {
+                showAlert('لا توجد بيانات', 'لم يتم العثور على سجل للفصل الدراسي الأول لهذا الصف والمادة.');
+                return;
+            }
+
+            // 2. Confirm
+            showConfirmModal('استيراد البيانات',
+                'هل أنت متأكد؟ سيتم استيراد أسماء الطلاب وتقسيم الدرجات من الفصل الأول. سيتم حذف أي بيانات حالية في هذا السجل (فصل 2).',
+                () => executeImport(s1Config, s1Data)
+            );
+        }
+
+        function executeImport(s1Config, s1Data) {
+            // 3. Prepare New Config (Clone S1 Config)
+            const newConfig = JSON.parse(JSON.stringify(s1Config)); // Deep copy
+
+            // 4. Prepare New Data (Clone S1 Students but reset scores)
+            const newData = s1Data.map(student => {
+                const newStudent = JSON.parse(JSON.stringify(student)); // Deep copy
+
+                // Reset Scores
+                for (let key in newStudent.scores) {
+                    newStudent.scores[key] = 0;
+                }
+                // Reset States (Tri-state boxes)
+                for (let key in newStudent.checkStates) {
+                    if (Array.isArray(newStudent.checkStates[key])) {
+                        newStudent.checkStates[key] = newStudent.checkStates[key].map(() => 0);
+                    }
+                }
+                return newStudent;
+            });
+
+            // 5. Save
+            DataManager.saveRecordConfig(className, sectionName, RECORD_TYPE, newConfig, currentSubject);
+            DataManager.saveRecordData(className, sectionName, RECORD_TYPE, newData, currentSubject);
+
+            // 6. Reload
+            alert('تم استيراد البيانات بنجاح!');
+            location.reload();
+        }
+
+        function showAlert(title, desc) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-desc').innerText = desc;
+            document.getElementById('alert-modal').classList.add('active');
+        }
+    </script>
+</body>
+
+</html>

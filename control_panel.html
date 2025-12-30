@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - سجل الصفوف</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2980b9">
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="user-info">
+                <i class="fas fa-user-circle fa-2x"></i>
+                <span style="margin-right: 10px; font-weight: bold;">أهلاً بك، المعلم</span>
+            </div>
+
+            <div class="actions" style="display: flex; gap: 10px;">
+                <button id="theme-toggle" class="btn btn-icon" title="تبديل الثيم">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <a href="index.html" class="btn btn-danger">
+                    <i class="fas fa-sign-out-alt"></i>
+                    خروج
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <div class="dashboard-grid">
+                <!-- Class Register Card -->
+                <a href="subjects.html" class="dashboard-card">
+                    <div class="card-icon">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <h3>سجل المواد</h3>
+                    <p>إدارة المواد الدراسية والسجلات الخاصة بها</p>
+                </a>
+
+                <!-- Follow-up Card (Kept) -->
+                <a href="followup.html" class="dashboard-card">
+                    <div class="card-icon" style="color: var(--secondary-color);">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <h3>سجل المتابعة</h3>
+                    <p>رصد السلوك والملاحظات الصفية</p>
+                </a>
+
+                <!-- Top Students Card (Kept) -->
+                <a href="top_students.html" class="dashboard-card">
+                    <div class="card-icon" style="color: #FFD700;">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    <h3>لوحة الشرف</h3>
+                    <p>قائمة الطلاب المتفوقين</p>
+                </a>
+
+
+
+                <!-- Smart Lesson Plan (AI) (Kept) -->
+                <a href="ai_lesson_plan.html" class="dashboard-card">
+                    <div class="card-icon" style="color: #673ab7;">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h3>تحضير الدروس الذكي (AI)</h3>
+                    <p>إعداد خطة يومية احترافية</p>
+                </a>
+
+                <!-- Backup & Restore Card -->
+                <a href="backup_restore.html" class="dashboard-card"
+                    style="border-right-width: 5px; border-right-color: var(--secondary-color);">
+                    <div class="card-icon" style="color: var(--secondary-color);">
+                        <i class="fas fa-save"></i>
+                    </div>
+                    <h3>النسخ الاحتياطي</h3>
+                    <p>حفظ نسخة من البيانات</p>
+                </a>
+
+                <a href="trash.html" class="dashboard-card"
+                    style="border-right-width: 5px; border-right-color: var(--danger-color);">
+                    <div class="card-icon" style="color: var(--danger-color);">
+                        <i class="fas fa-trash-alt"></i>
+                    </div>
+                    <h3>سلة المهملات</h3>
+                    <p>استعادة المحذوفات</p>
+                </a>
+
+                <!-- Future modules can go here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal">
+            <div class="modal-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3>تأكيد الحذف</h3>
+            <p id="confirm-message">هل أنت متأكد من حذف هذا العنصر؟</p>
+            <div class="modal-actions">
+                <button class="btn btn-disabled" style="background: #e0e0e0; color: #333;"
+                    onclick="closeConfirmModal()">إلغاء</button>
+                <button class="btn btn-danger" onclick="confirmAction()">حذف نهائي</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        // Specific logic for dashboard (currently none needed for menu)
+    </script>
+</body>
+
+</html>

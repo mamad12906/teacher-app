@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم الشعبة</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px 0;
+        }
+
+        .dashboard-card {
+            background: var(--bg-secondary);
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+            border-color: var(--accent-color);
+        }
+
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="user-info">
+                <button id="back-btn" class="btn btn-icon" title="رجوع" style="margin-left: 10px;">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <div style="display: flex; flex-direction: column;">
+                    <span style="font-weight: bold; font-size: 1.2rem;">لوحة تحكم الشعبة</span>
+                    <span id="breadcrumb-display" style="font-size: 0.9rem; color: var(--text-secondary);"></span>
+                </div>
+            </div>
+
+            <div class="actions" style="display: flex; gap: 10px;">
+                <button id="theme-toggle" class="btn btn-icon" title="تبديل الثيم">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Statistics Section -->
+            <div class="stats-grid">
+                <!-- Total Students -->
+                <div class="stat-card stat-primary">
+                    <div class="stat-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-value" id="stat-total-students">0</div>
+                    <div class="stat-label">عدد الطلاب</div>
+                </div>
+
+                <!-- S1 Pass Rate -->
+                <div class="stat-card stat-success">
+                    <div class="progress-ring" style="--progress: 0%;" id="ring-s1">
+                        <span class="progress-text" id="text-s1">0%</span>
+                    </div>
+                    <div class="stat-label">نجاح فصل 1</div>
+                </div>
+
+                <!-- Mid Year Pass Rate -->
+                <div class="stat-card stat-success">
+                    <div class="progress-ring" style="--progress: 0%;" id="ring-mid">
+                        <span class="progress-text" id="text-mid">0%</span>
+                    </div>
+                    <div class="stat-label">نجاح نصف السنة</div>
+                </div>
+
+                <!-- S2 Pass Rate -->
+                <div class="stat-card stat-success">
+                    <div class="progress-ring" style="--progress: 0%;" id="ring-s2">
+                        <span class="progress-text" id="text-s2">0%</span>
+                    </div>
+                    <div class="stat-label">نجاح فصل 2</div>
+                </div>
+
+                <!-- Final Grade Pass Rate -->
+                <div class="stat-card stat-primary">
+                    <div class="progress-ring" style="--progress: 0%;" id="ring-final">
+                        <span class="progress-text" id="text-final">0%</span>
+                    </div>
+                    <div class="stat-label">النجاح النهائي</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><i class="fas fa-th-large" style="margin-left: 10px; color: var(--accent-color);"></i>السجلات
+                    المتاحة</h2>
+
+                <div class="dashboard-grid">
+                    <!-- Daily S1 -->
+                    <a href="#" id="link-daily-s1" class="dashboard-card">
+                        <div class="card-icon"><i class="fas fa-calendar-check"></i></div>
+                        <div class="card-title">سجل المتابعة اليومي (فصل 1)</div>
+                    </a>
+
+                    <!-- Semester S1 -->
+                    <a href="#" id="link-semester-s1" class="dashboard-card">
+                        <div class="card-icon"><i class="fas fa-file-alt"></i></div>
+                        <div class="card-title">سجل الفصل الأول</div>
+                    </a>
+
+                    <!-- Daily S2 -->
+                    <a href="#" id="link-daily-s2" class="dashboard-card">
+                        <div class="card-icon"><i class="fas fa-calendar-check"></i></div>
+                        <div class="card-title">سجل المتابعة اليومي (فصل 2)</div>
+                    </a>
+
+                    <!-- Semester S2 -->
+                    <a href="#" id="link-semester-s2" class="dashboard-card">
+                        <div class="card-icon"><i class="fas fa-file-alt"></i></div>
+                        <div class="card-title">سجل الفصل الثاني</div>
+                    </a>
+
+                    <!-- Principal -->
+                    <a href="#" id="link-principal" class="dashboard-card">
+                        <div class="card-icon"><i class="fas fa-user-tie"></i></div>
+                        <div class="card-title">سجل المدير</div>
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const className = params.get('className');
+            const sectionName = params.get('sectionName');
+            currentSubject = params.get('subject') || '';
+
+            if (!className || !sectionName) {
+                alert('خطأ: لم يتم تحديد الصف أو الشعبة');
+                window.location.href = 'classes.html';
+                return;
+            }
+
+            // Update Breadcrumb
+            document.getElementById('breadcrumb-display').textContent = `${className} / ${sectionName}` + (currentSubject ? ` (${currentSubject})` : '');
+
+            // Back Button
+            document.getElementById('back-btn').onclick = () => {
+                window.location.href = `sections.html?className=${encodeURIComponent(className)}&subject=${encodeURIComponent(currentSubject)}`;
+            };
+
+            // Setup Links with Query Params
+            const query = `?className=${encodeURIComponent(className)}&sectionName=${encodeURIComponent(sectionName)}&subject=${encodeURIComponent(currentSubject)}`;
+
+            document.getElementById('link-daily-s1').href = `daily_s1.html${query}`;
+            document.getElementById('link-semester-s1').href = `semester_s1.html${query}`;
+            document.getElementById('link-daily-s2').href = `daily_s2.html${query}`;
+            document.getElementById('link-semester-s2').href = `semester_s2.html${query}`;
+            document.getElementById('link-principal').href = `principal.html${query}`;
+
+            loadStatistics(className, sectionName);
+        });
+
+        function loadStatistics(className, sectionName) {
+            // Load Data
+            const dailyS1 = DataManager.getRecordData(className, sectionName, 'daily_s1', currentSubject) || [];
+            const semesterS1 = DataManager.getRecordData(className, sectionName, 'semester_s1', currentSubject) || [];
+            const semesterS2 = DataManager.getRecordData(className, sectionName, 'semester_s2', currentSubject) || [];
+            const principal = DataManager.getRecordData(className, sectionName, 'principal', currentSubject) || [];
+
+            // 1. Total Students
+            const totalStudents = dailyS1.length;
+            animateValue("stat-total-students", 0, totalStudents, 1000);
+
+            if (totalStudents === 0) return;
+
+            // Helper to calc rate
+            const calcRate = (dataset, scoreField) => {
+                if (!dataset || dataset.length === 0) return 0;
+                // If checking 'final_calc' in semester, ensure we have data
+                const passed = dataset.filter(s => {
+                    let score = 0;
+                    if (typeof scoreField === 'function') {
+                        score = scoreField(s);
+                    } else {
+                        score = parseFloat(s[scoreField] || 0);
+                    }
+                    return score >= 50;
+                }).length;
+                return Math.round((passed / totalStudents) * 100);
+            };
+
+            // 2. S1 Pass Rate (Field: final_calc is not saved, so we calc on fly)
+            const s1Rate = calcRate(semesterS1, (s) => {
+                const m1 = Math.ceil(((s.m1_daily || 0) + (s.m1_written || 0)) / 2);
+                const m2 = Math.ceil(((s.m2_daily || 0) + (s.m2_written || 0)) / 2);
+                return Math.ceil((m1 + m2) / 2);
+            });
+            updateRing('ring-s1', 'text-s1', s1Rate);
+
+            // 3. Mid Year Pass Rate (Field: half_year_score in principal)
+            const midRate = calcRate(principal, 'half_year_score');
+            updateRing('ring-mid', 'text-mid', midRate);
+
+            // 4. S2 Pass Rate (Field: final_calc not saved)
+            const s2Rate = calcRate(semesterS2, (s) => {
+                const m1 = Math.ceil(((s.m1_daily || 0) + (s.m1_written || 0)) / 2);
+                const m2 = Math.ceil(((s.m2_daily || 0) + (s.m2_written || 0)) / 2);
+                return Math.ceil((m1 + m2) / 2);
+            });
+            updateRing('ring-s2', 'text-s2', s2Rate);
+
+            // 5. Final Grade Pass Rate (Field: final_grade in principal)
+            // Note: final_grade is calculated in principal.html but saved in principal record
+            // If it's not saved explicitly, we might need to recalc or rely on principal logic.
+            // Assuming principal saves aggregated data:
+            const finalRate = calcRate(principal, (s) => {
+                // Recalculate if needed, or read property if saved
+                if (s.final_grade) return parseFloat(s.final_grade);
+
+                // Fallback calc if not saved directly
+                const s1 = parseFloat(s.s1_avg || 0);
+                const s2 = parseFloat(s.s2_avg || 0);
+                // Note: principal data usually has s1_avg, s2_avg saved if visited
+                // If not visited, it might be 0.
+                const mid = parseFloat(s.half_year_score || 0);
+                const annual = Math.ceil((s1 + s2 + mid) / 3);
+                const finalExam = parseFloat(s.final_exam_score || 0);
+                return Math.ceil((annual + finalExam) / 2);
+            });
+            updateRing('ring-final', 'text-final', finalRate);
+        }
+
+        function updateRing(ringId, textId, percent) {
+            const ring = document.getElementById(ringId);
+            const text = document.getElementById(textId);
+
+            // Conic gradient: color P%, transparent 0
+            // We need to animate this or just set it. 
+            // For simple implementation:
+            ring.style.background = `conic-gradient(var(--accent-color) ${percent}%, var(--border-color) 0deg)`;
+            text.textContent = `${percent}%`;
+        }
+
+        function animateValue(id, start, end, duration) {
+            if (start === end) return;
+            const range = end - start;
+            let current = start;
+            const increment = end > start ? 1 : -1;
+            const stepTime = Math.abs(Math.floor(duration / range));
+            const obj = document.getElementById(id);
+            const timer = setInterval(function () {
+                current += increment;
+                obj.innerHTML = current;
+                if (current == end) {
+                    clearInterval(timer);
+                }
+            }, stepTime);
+        }
+    </script>
+</body>
+
+</html>

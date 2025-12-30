@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سجل المتابعة</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .behavior-controls {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+
+        .star-count {
+            color: #f1c40f;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin: 0 5px;
+        }
+
+        .warning-count {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin: 0 5px;
+        }
+
+        .note-input {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="user-info">
+                <a href="control_panel.html" class="btn btn-icon" title="رجوع للوحة التحكم" style="margin-left: 10px;">
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+                <span style="font-weight: bold; font-size: 1.2rem;">سجل المتابعة</span>
+            </div>
+
+            <div class="actions" style="display: flex; gap: 10px;">
+                <button id="theme-toggle" class="btn btn-icon" title="تبديل الثيم">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Selectors -->
+            <div class="card" style="margin-bottom: 20px;">
+                <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="class-select" style="display: block; margin-bottom: 5px;">الصف:</label>
+                        <select id="class-select" onchange="loadSections()"
+                            style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color);">
+                            <option value="">اختر الصف...</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="section-select" style="display: block; margin-bottom: 5px;">الشعبة:</label>
+                        <select id="section-select" onchange="loadStudents()"
+                            style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color);">
+                            <option value="">اختر الشعبة...</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student List -->
+            <div class="card" id="students-card" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2><i class="fas fa-users" style="margin-left: 10px; color: var(--accent-color);"></i>قائمة الطلاب
+                    </h2>
+                </div>
+
+                <div class="table-container">
+                    <table id="students-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th>اسم الطالب</th>
+                                <th style="width: 150px;">نقاط إيجابية</th>
+                                <th style="width: 150px;">تنبيهات</th>
+                                <th>ملاحظات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="students-table-body">
+                            <!-- Data populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        // Check for subject parameter if we want to support it later, 
+        // but user request implies general "Follow-up Record" or maybe per subject?
+        // Usually behavior is per class, but in this app structure everything seems subject-based or class-based.
+        // Let's assume general behavior for now or check if we should link it to subjects.
+        // Given the request "Create a new record", and the context of "Teachers", it's likely per subject if the teacher teaches a subject.
+        // However, the "Control Panel" usually has "Subject Register". 
+        // If I put "Follow-up" in Control Panel, does it need to ask for Subject?
+        // Let's add Subject Selector too just in case, or default to general if none.
+        // Wait, the prompt says "add to THIS page" (Control Panel) -> "Create NEW Record".
+        // It doesn't explicitly say "Per Subject". 
+        // But since `subjects.html` is "Record of Subjects", and `classes.html` is inside a subject...
+        // Maybe this Follow-up is global? Or per subject?
+        // Let's stick to Class/Section first. If user wants Subject specific, I can add it.
+        // I'll add "Subject" selector if available, or just ignore it for now to keep it simple as requested.
+        // Actually, best to include Subject if the user has defined subjects, to keep data separated.
+        // I will add a Subject Selector dynamically if subjects exist.
+
+        // Let's rely on DataManager.
+
+        let currentClass = '';
+        let currentSection = '';
+        let currentSubject = ''; // Optional
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadClasses();
+            // Try to load subjects
+            const subjects = DataManager.getSubjects();
+            if (subjects.length > 0) {
+                // Show subject selector
+                renderSubjectSelector(subjects);
+            }
+        });
+
+        function renderSubjectSelector(subjects) {
+            const card = document.querySelector('.card > div');
+            const div = document.createElement('div');
+            div.style.flex = '1';
+            div.style.minWidth = '200px';
+            div.innerHTML = `
+                <label for="subject-select" style="display: block; margin-bottom: 5px;">المادة (اختياري):</label>
+                <select id="subject-select" onchange="loadStudents()" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color);">
+                    <option value="">عام (بدون مادة)</option>
+                    ${subjects.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}
+                </select>
+            `;
+            card.insertBefore(div, card.firstChild);
+        }
+
+        function loadClasses() {
+            const classes = DataManager.getClasses();
+            const select = document.getElementById('class-select');
+            select.innerHTML = '<option value="">اختر الصف...</option>';
+            classes.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.name;
+                opt.textContent = c.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function loadSections() {
+            const classSelect = document.getElementById('class-select');
+            currentClass = classSelect.value;
+            const select = document.getElementById('section-select');
+            select.innerHTML = '<option value="">اختر الشعبة...</option>';
+
+            document.getElementById('students-card').style.display = 'none';
+
+            if (currentClass) {
+                const sections = DataManager.getSections(currentClass);
+                sections.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.name;
+                    opt.textContent = s.name;
+                    select.appendChild(opt);
+                });
+            }
+        }
+
+        function loadStudents() {
+            const classSelect = document.getElementById('class-select');
+            const sectionSelect = document.getElementById('section-select');
+            const subjectSelect = document.getElementById('subject-select');
+
+            currentClass = classSelect.value;
+            currentSection = sectionSelect.value;
+            currentSubject = subjectSelect ? subjectSelect.value : '';
+
+            if (!currentClass || !currentSection) return;
+
+            document.getElementById('students-card').style.display = 'block';
+
+            // 1. Get Students (from Daily Record Configuration usually, or just generate range if not exists?
+            // Actually record_s1 usually holds student names/count.
+            // Let's use DataManager logic to get max students similar to Dashboard.
+
+            // We need a robust way to get student list. 
+            // In this app, checking `daily_s1` config is the standard way to know student count.
+            const s1Config = DataManager.getRecordConfig(currentClass, currentSection, 'daily_s1', currentSubject) || {};
+            // If subject specific is empty, maybe fallback to general? No, keep separate.
+
+            // If we don't have s1Config for this subject, maybe try to check if there is data in `daily_s1`
+            // Or just allow user to define count?
+            // For now, let's assume the user has set up the class in Daily Record.
+            const studentCount = parseInt(s1Config.studentCount) || 30; // Default 30 if not set
+
+            // Get Behavior Data
+            const behaviorData = DataManager.getRecordData(currentClass, currentSection, 'behavior', currentSubject) || [];
+
+            const tbody = document.getElementById('students-table-body');
+            tbody.innerHTML = '';
+
+            for (let i = 1; i <= studentCount; i++) {
+                const studentData = behaviorData.find(d => d.id === i) || { id: i, stars: 0, warnings: 0, notes: '' };
+                const studentName = DataManager.getMetaData(currentClass, currentSection, `student_${i}_name`, currentSubject) || `الطالب ${i}`;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${i}</td>
+                    <td>${studentName}</td>
+                    <td>
+                        <div class="behavior-controls">
+                            <button class="btn btn-icon" style="color: #f1c40f;" onclick="updateStar(${i}, 1)">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <span class="star-count" id="star-${i}">${studentData.stars}</span>
+                            <button class="btn btn-icon" style="color: #ccc;" onclick="updateStar(${i}, -1)">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="behavior-controls">
+                            <button class="btn btn-icon" style="color: #e74c3c;" onclick="updateWarning(${i}, 1)">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <span class="warning-count" id="warning-${i}">${studentData.warnings}</span>
+                            <button class="btn btn-icon" style="color: #ccc;" onclick="updateWarning(${i}, -1)">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td>
+                        <input type="text" class="note-input" value="${studentData.notes}" onblur="saveNote(${i}, this.value)" placeholder="أضف ملاحظة...">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        function updateStar(id, change) {
+            const data = getBehaviorData();
+            let student = data.find(d => d.id === id);
+            if (!student) {
+                student = { id: id, stars: 0, warnings: 0, notes: '' };
+                data.push(student);
+            }
+
+            student.stars = Math.max(0, (student.stars || 0) + change);
+
+            saveBehaviorData(data);
+            document.getElementById(`star-${id}`).textContent = student.stars;
+        }
+
+        function updateWarning(id, change) {
+            const data = getBehaviorData();
+            let student = data.find(d => d.id === id);
+            if (!student) {
+                student = { id: id, stars: 0, warnings: 0, notes: '' };
+                data.push(student);
+            }
+
+            student.warnings = Math.max(0, (student.warnings || 0) + change);
+
+            saveBehaviorData(data);
+            document.getElementById(`warning-${id}`).textContent = student.warnings;
+        }
+
+        function saveNote(id, note) {
+            const data = getBehaviorData();
+            let student = data.find(d => d.id === id);
+            if (!student) {
+                student = { id: id, stars: 0, warnings: 0, notes: '' };
+                data.push(student);
+            }
+
+            student.notes = note;
+            saveBehaviorData(data);
+        }
+
+        function getBehaviorData() {
+            return DataManager.getRecordData(currentClass, currentSection, 'behavior', currentSubject) || [];
+        }
+
+        function saveBehaviorData(data) {
+            DataManager.saveRecordData(currentClass, currentSection, 'behavior', data, currentSubject);
+        }
+
+    </script>
+</body>
+
+</html>

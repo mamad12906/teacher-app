@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الشعب</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="user-info">
+                <a href="classes.html" class="btn btn-icon" title="رجوع للصفوف" style="margin-left: 10px;">
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+                <span style="font-weight: bold; font-size: 1.2rem;">إدارة الشعب - <span id="class-name-display"
+                        style="color: var(--accent-color);"></span></span>
+            </div>
+
+            <div class="actions" style="display: flex; gap: 10px;">
+                <button id="theme-toggle" class="btn btn-icon" title="تبديل الثيم">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Stats Dashboard -->
+            <div class="stats-dashboard">
+                <!-- Card 1: Total Students (Simple Card) -->
+                <div class="stat-main-card">
+                    <div class="stat-icon-wrapper">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h2 id="total-students-count">0</h2>
+                        <span class="stat-label">عدد الطلاب</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Sem 1 Success -->
+                <div class="stat-chart-card">
+                    <div class="circular-chart" id="chart-sem1" style="--percentage: 0">
+                        <span class="percentage" id="text-sem1">0%</span>
+                    </div>
+                    <span class="stat-label">نجاح فصل 1</span>
+                </div>
+
+                <!-- Card 3: Mid Year Success -->
+                <div class="stat-chart-card">
+                    <div class="circular-chart" id="chart-mid" style="--percentage: 0">
+                        <span class="percentage" id="text-mid">0%</span>
+                    </div>
+                    <span class="stat-label">نجاح نصف السنة</span>
+                </div>
+
+                <!-- Card 4: Sem 2 Success -->
+                <div class="stat-chart-card">
+                    <div class="circular-chart" id="chart-sem2" style="--percentage: 0">
+                        <span class="percentage" id="text-sem2">0%</span>
+                    </div>
+                    <span class="stat-label">نجاح فصل 2</span>
+                </div>
+
+                <!-- Card 5: Final Success -->
+                <div class="stat-chart-card">
+                    <div class="circular-chart" id="chart-final" style="--percentage: 0">
+                        <span class="percentage" id="text-final">0%</span>
+                    </div>
+                    <span class="stat-label">النجاح النهائي</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2><i class="fas fa-folder-open" style="margin-left: 10px; color: var(--accent-color);"></i>الشعب
+                        الدراسية</h2>
+                    <button class="btn btn-primary" onclick="startAddSection()">
+                        <i class="fas fa-plus"></i>
+                        إضافة شعبة
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table id="sections-table">
+                        <thead>
+                            <tr>
+                                <th>اسم الشعبة</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sections-table-body">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Confirmation Modal (Shared) -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal">
+            <div class="modal-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3>تأكيد الحذف</h3>
+            <p id="confirm-message">هل أنت متأكد من حذف هذا العنصر؟</p>
+            <div class="modal-actions">
+                <button class="btn btn-disabled" style="background: #e0e0e0; color: #333;"
+                    onclick="closeConfirmModal()">إلغاء</button>
+                <button class="btn btn-danger" onclick="confirmAction()">حذف نهائي</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Section Modal -->
+    <div class="modal-overlay" id="add-section-modal">
+        <div class="modal">
+            <div class="modal-icon" style="color: var(--accent-color);">
+                <i class="fas fa-plus-circle"></i>
+            </div>
+            <h3>إضافة شعبة جديدة</h3>
+            <div style="margin: 20px 0;">
+                <input type="text" id="new-section-name" placeholder="أدخل اسم الشعبة (مثال: ج)"
+                    style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 1rem;">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-disabled" style="background: #e0e0e0; color: #333;"
+                    onclick="closeAddModal()">إلغاء</button>
+                <button class="btn btn-primary" onclick="confirmAddSection()">إضافة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Section Modal -->
+    <div class="modal-overlay" id="edit-section-modal">
+        <div class="modal">
+            <div class="modal-icon" style="color: var(--warning-color, #f39c12);">
+                <i class="fas fa-edit"></i>
+            </div>
+            <h3>تعديل اسم الشعبة</h3>
+            <div style="margin: 20px 0;">
+                <input type="text" id="edit-section-name" placeholder="أدخل الاسم الجديد"
+                    style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 1rem;">
+                <input type="hidden" id="edit-section-old-name">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-disabled" style="background: #e0e0e0; color: #333;"
+                    onclick="closeEditModal()">إلغاء</button>
+                <button class="btn btn-primary" onclick="confirmEditSection()">حفظ التغييرات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        let currentClassName = '';
+        let currentSubject = '';
+
+        // --- Rendering ---
+        function renderSections() {
+            const tbody = document.getElementById('sections-table-body');
+            tbody.innerHTML = ''; // Clear
+
+            const sections = DataManager.getSections(currentClassName);
+
+            if (sections.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:20px; color:var(--text-secondary);">لا توجد شعب مضافة لهذا الصف بعد</td></tr>';
+                return;
+            }
+
+            sections.forEach(sec => {
+                const encodedClass = encodeURIComponent(currentClassName);
+                const encodedSection = encodeURIComponent(sec.name);
+                const encodedSubject = encodeURIComponent(currentSubject);
+
+                const tr = document.createElement('tr');
+
+                tr.innerHTML = `
+                    <td>
+                        <a href="section_dashboard.html?className=${encodedClass}&sectionName=${encodedSection}&subject=${encodedSubject}" 
+                           style="text-decoration:none; color:inherit; display:flex; align-items:center; width:100%;">
+                            <i class="fas fa-users" style="margin-left: 8px; color: var(--accent-color);"></i>
+                            ${sec.name}
+                        </a>
+                    </td>
+                    <td>
+                         <button class="btn btn-icon" style="color: var(--warning-color, #f39c12)" title="تعديل" onclick="startEditSection('${sec.name}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-icon delete-btn" title="حذف" onclick="deleteItem('${sec.name}')">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderDashboardStats() {
+            // Re-use logic from classes.html but scoped to this class
+            // DataManager.getClassDetailedStats returns aggregated stats for the WHOLE class
+            const stats = DataManager.getClassDetailedStats(currentClassName, currentSubject);
+
+            // 1. Total Students
+            animateValue("total-students-count", 0, stats.totalStudents, 1000);
+
+            // 2. Charts
+            updateChart("chart-sem1", "text-sem1", stats.totals.sem1.passed, stats.totals.sem1.passed + stats.totals.sem1.failed);
+            updateChart("chart-mid", "text-mid", stats.totals.midYear.passed, stats.totals.midYear.passed + stats.totals.midYear.failed);
+            updateChart("chart-sem2", "text-sem2", stats.totals.sem2.passed, stats.totals.sem2.passed + stats.totals.sem2.failed);
+            updateChart("chart-final", "text-final", stats.totals.endYear.passed, stats.totals.endYear.passed + stats.totals.endYear.failed);
+        }
+
+        function updateChart(chartId, textId, passed, total) {
+            const percentage = total > 0 ? Math.round((passed / total) * 100) : 0;
+            document.getElementById(chartId).style.setProperty('--percentage', percentage);
+            document.getElementById(textId).textContent = percentage + '%';
+        }
+
+        function animateValue(id, start, end, duration) {
+            if (start === end) return;
+            const range = end - start;
+            let current = start;
+            const increment = end > start ? 1 : -1;
+            const stepTime = Math.abs(Math.floor(duration / range));
+            const obj = document.getElementById(id);
+            const timer = setInterval(function () {
+                current += increment;
+                obj.textContent = current;
+                if (current == end) {
+                    clearInterval(timer);
+                }
+            }, stepTime > 50 ? 50 : stepTime);
+
+            if (range > 100) {
+                clearInterval(timer);
+                obj.textContent = end;
+            }
+        }
+
+        // Init: Get Class Name from URL
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            currentClassName = params.get('className') || 'غير محدد';
+            currentSubject = params.get('subject') || '';
+
+            document.getElementById('class-name-display').textContent = currentClassName + (currentSubject ? ` (${currentSubject})` : '');
+
+            // Update Back Button
+            const backBtn = document.querySelector('.header .user-info a.btn-icon');
+            if (backBtn) {
+                backBtn.href = `classes.html?subject=${encodeURIComponent(currentSubject)}`;
+            }
+
+            renderSections();
+            renderDashboardStats();
+        });
+
+        // Delete Logic
+        function deleteItem(itemName) {
+            showConfirmModal(`هل أنت متأكد من أنك تريد حذف "${itemName}"؟`, () => {
+                DataManager.deleteSection(currentClassName, itemName);
+                renderSections();
+            });
+        }
+
+        // Add Logic
+        function startAddSection() {
+            const modal = document.getElementById('add-section-modal');
+            const input = document.getElementById('new-section-name');
+            input.value = ''; // Reset
+            modal.classList.add('active');
+            input.focus();
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-section-modal').classList.remove('active');
+        }
+
+        function confirmAddSection() {
+            const input = document.getElementById('new-section-name');
+            const name = input.value.trim();
+
+            if (name) {
+                const success = DataManager.addSection(currentClassName, name);
+                if (success) {
+                    renderSections();
+                    closeAddModal();
+                } else {
+                    alert('هذه الشعبة موجودة بالفعل');
+                }
+            } else {
+                alert('يرجى إدخال اسم الشعبة');
+            }
+        }
+
+        // Edit Logic
+        function startEditSection(sectionName) {
+            const modal = document.getElementById('edit-section-modal');
+            const input = document.getElementById('edit-section-name');
+            const oldInput = document.getElementById('edit-section-old-name');
+
+            input.value = sectionName;
+            oldInput.value = sectionName;
+
+            modal.classList.add('active');
+            input.focus();
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-section-modal').classList.remove('active');
+        }
+
+        function confirmEditSection() {
+            const input = document.getElementById('edit-section-name');
+            const oldInput = document.getElementById('edit-section-old-name');
+            const newName = input.value.trim();
+            const oldName = oldInput.value;
+
+            if (newName) {
+                if (newName === oldName) {
+                    closeEditModal();
+                    return;
+                }
+
+                const success = DataManager.updateSection(currentClassName, oldName, newName);
+                if (success) {
+                    renderSections();
+                    closeEditModal();
+                } else {
+                    alert('هذا الاسم مستخدم بالفعل لشعبة أخرى في هذا الصف');
+                }
+            } else {
+                alert('يرجى إدخال اسم الشعبة');
+            }
+        }
+    </script>
+</body>
+
+</html>
